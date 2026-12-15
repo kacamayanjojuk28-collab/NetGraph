@@ -1,0 +1,881 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NetGraph</title>
+<style>
+:root{
+  --bg:#f8f9fb;--surface:#ffffff;--subtle:#f3f4f6;--line:#e5e7eb;--line2:#d1d5db;
+  --ink:#111827;--ink2:#374151;--muted:#6b7280;
+  --ok:#0f766e;--warn:#b45309;--err:#b91c1c;
+  --mono:ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace;
+  --sans:'Segoe UI',system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+code,pre,.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* Top bar — flat, quiet, utilitarian */
+.bar{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+.bar-in{max-width:1200px;margin:auto;padding:0 24px;height:54px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:baseline;gap:10px}
+.brand strong{font-size:15px;font-weight:700;letter-spacing:-.2px}
+.brand span{font-size:12px;color:var(--muted)}
+.nav{display:flex;gap:20px;font-size:13px;color:var(--muted)}
+.nav a{padding:16px 0;border-bottom:2px solid transparent}
+.nav a:hover{color:var(--ink);border-bottom-color:var(--ink)}
+.status-strip{display:flex;align-items:center;gap:14px;font-size:12px;color:var(--ink2);font-family:var(--mono)}
+.st{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--muted);flex:none}
+.st.ok .dot{background:var(--ok)}
+.st.warn .dot{background:var(--warn)}
+.st.err .dot{background:var(--err)}
+.st.ok{color:var(--ink)}
+.bar-actions{display:flex;align-items:center;gap:6px}
+@media (max-width:960px){.nav{display:none}.bar-in{height:auto;padding:10px 16px;flex-wrap:wrap}}
+
+main{max-width:1200px;margin:auto;padding:24px 24px 64px}
+section{margin-bottom:28px}
+.head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.head h1{font-size:18px;font-weight:650;letter-spacing:-.25px;margin:0}
+.head .meta{font-size:12px;color:var(--muted);font-family:var(--mono)}
+h2{font-size:13.5px;font-weight:650;margin:0 0 10px;color:var(--ink)}
+p{margin:0 0 8px;color:var(--ink2);max-width:80ch}
+
+/* Flat hairline panels */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:18px 20px}
+.panel + .panel{margin-top:12px}
+.split{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.95fr);gap:14px}
+@media (max-width:900px){.split{grid-template-columns:1fr}}
+
+/* Unified KPI strip (single hairline frame, 4 equal cells) */
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--surface);border:1px solid var(--line);border-radius:8px;margin-bottom:14px}
+@media (max-width:780px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.metric{padding:14px 18px;border-right:1px solid var(--line)}
+.metric:last-child{border-right:0}
+.m-label{font-size:11.5px;color:var(--muted);font-weight:500}
+.m-val{font-size:20px;font-weight:650;letter-spacing:-.3px;margin:4px 0 2px;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.m-sub{font-size:12px;color:var(--muted)}
+.metric.ok .m-val{color:var(--ok)}
+.metric.warn .m-val{color:var(--warn)}
+.metric.err .m-val{color:var(--err)}
+
+/* Controls — flat, crisp, monochrome */
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 16px;background:var(--surface);border:1px solid var(--line);border-radius:8px;margin-bottom:14px}
+.controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+select,button,input[type=number],input[type=text],input[type=password]{height:32px;padding:0 10px;border:1px solid var(--line2);border-radius:6px;background:var(--surface);color:var(--ink);font:13px var(--sans)}
+input[type=text],input[type=password]{font-family:var(--mono);font-size:12px}
+select:focus,input:focus{outline:none;border-color:var(--ink)}
+button{cursor:pointer;font-weight:550}
+button:hover:not(:disabled){background:var(--subtle)}
+button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+button.primary:hover:not(:disabled){background:#273244}
+button.quiet{border-color:transparent;background:transparent;color:var(--ink2);padding:0 8px}
+button.quiet:hover:not(:disabled){background:var(--subtle);color:var(--ink)}
+button:disabled{opacity:.45;cursor:not-allowed}
+input[type=number]{width:76px;font-family:var(--mono)}
+.file-link{font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.file-link input{font-size:12px;max-width:185px}
+
+/* Minimal 7-step progress rail */
+.rail{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+@media (max-width:760px){.rail{grid-template-columns:repeat(auto-fit,minmax(90px,1fr))}}
+.step{font:11px var(--mono);color:var(--muted);padding-top:6px;border-top:2px solid var(--line)}
+.step.ok{color:var(--ok);border-top-color:var(--ok)}
+.step.run{color:var(--warn);border-top-color:var(--warn);font-weight:700}
+.step.err{color:var(--err);border-top-color:var(--err);font-weight:700}
+.step.skip{color:#9ca3af;border-top-style:dashed}
+
+/* Thin gauge bars */
+.bars{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);display:grid;gap:9px}
+.bar-row{display:grid;grid-template-columns:92px 1fr 124px;align-items:center;gap:12px;font-size:12.5px}
+.bar-name{font-weight:550}
+.bar-track{position:relative;height:6px;background:var(--subtle);border-radius:3px;overflow:hidden}
+.bar-fill{height:100%;background:var(--ok);border-radius:3px;transition:width .3s ease}
+.bar-fill.warn{background:var(--warn)}
+.bar-fill.err{background:var(--err)}
+.bar-min{position:absolute;top:0;bottom:0;width:1.5px;background:var(--ink);opacity:.55}
+.bar-val{text-align:right;font-family:var(--mono);font-size:12px;color:var(--ink2)}
+
+/* Tables */
+.scroll{overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line)}
+th{font-size:11.5px;font-weight:600;color:var(--muted);background:var(--bg)}
+tr:last-child td{border-bottom:0}
+.tag{font:11.5px var(--mono);font-weight:600}
+.tag.ok{color:var(--ok)}.tag.warn{color:var(--warn)}.tag.err{color:var(--err)}
+
+/* Scope note & details */
+.note-line{margin-top:12px;padding:9px 12px;font-size:12.5px;color:var(--ink2);background:var(--subtle);border-left:2px solid var(--muted);border-radius:0 4px 4px 0}
+.note-line.live{border-left-color:var(--ok);background:#f2f9f8}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.row.start{justify-content:flex-start}
+details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--ink2);user-select:none}
+pre.code{margin:8px 0 0;padding:12px;background:#111827;color:#e5e7eb;border-radius:6px;font:12px/1.45 var(--mono);overflow:auto;max-height:230px}
+
+/* Topology SVG */
+.svg-wrap{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;margin:12px 0}
+svg{width:100%;min-width:740px;display:block}
+text{font-size:12.5px;font-weight:600;fill:#1f2937}
+output{display:block;font-size:19px;font-weight:650;font-family:var(--mono);color:var(--ink);margin-top:3px}
+#note{min-height:20px;font-size:12.5px;color:var(--ink2)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.lg{display:inline-flex;align-items:center;gap:6px}
+.sw{width:14px;height:3px;display:inline-block}
+.muted{font-size:12px;color:var(--muted)}
+
+@media print{
+  .bar,.toolbar,.file-link,button,select,details summary{display:none!important}
+  body{background:#fff;font-size:11px}
+  .panel,.metrics{break-inside:avoid}
+  svg{min-width:0}
+}
+</style></head><body>
+
+<header class="bar">
+ <div class="bar-in">
+  <div class="brand">
+   <strong>NetGraph</strong>
+   <span id="modeBadge">Statik görünüm</span>
+  </div>
+  <nav class="nav">
+   <a href="#sec-bw">Bant Genişliği</a>
+   <a href="#sec-topo">Topoloji</a>
+   <a href="#sec-hist">Geçmiş &amp; Eşikler</a>
+   <a href="#sec-sec">Güvenlik (ACL)</a>
+   <a href="#sec-int">Entegrasyonlar</a>
+  </nav>
+  <div class="status-strip">
+   <span class="st" id="svcLab"><span class="dot"></span>lab:—</span>
+   <span class="st" id="svcJenkins"><span class="dot"></span>jenkins:—</span>
+   <span class="st" id="svcGlpi"><span class="dot"></span>glpi:—</span>
+   <span class="st" id="svcGns3"><span class="dot"></span>gns3:—</span>
+   <span class="st" id="svcJob"><span class="dot"></span>IDLE</span>
+  </div>
+  <div class="bar-actions">
+   <button type="button" id="refreshBtn" class="quiet">Yenile</button>
+   <button type="button" class="quiet" onclick="print()">PDF</button>
+  </div>
+ </div>
+</header>
+
+<main>
+ <!-- BANT GENIŞLIĞI & CANLI KONTROL -->
+ <section id="sec-bw">
+  <div class="head">
+   <h1>Bant Genişliği ve Otomatik İyileştirme</h1>
+   <label class="file-link">JSON yükle <input id="bwFile" type="file" accept=".json"></label>
+  </div>
+
+  <div class="metrics">
+   <div class="metric" id="kpiDecisionCard">
+    <div class="m-label">Son Karar</div>
+    <div class="m-val" id="bwState">Bekleniyor</div>
+    <div class="m-sub" id="bwInfo">Sonuç bekleniyor</div>
+   </div>
+   <div class="metric" id="kpiPoolCard">
+    <div class="m-label">Havuz Tahsisi</div>
+    <div class="m-val" id="kpiPool">—</div>
+    <div class="m-sub" id="kpiPoolSub">—</div>
+   </div>
+   <div class="metric" id="kpiSharedCard">
+    <div class="m-label" id="kpiSharedLabel">Ortak Hat</div>
+    <div class="m-val" id="kpiShared">—</div>
+    <div class="m-sub" id="kpiSharedSub">Graf üzerindeki en yüklü ortak hat</div>
+   </div>
+   <div class="metric" id="kpiAclCard">
+    <div class="m-label">ACL Kapısı</div>
+    <div class="m-val" id="kpiAcl">—</div>
+    <div class="m-sub" id="kpiAclSub">Müdahale sonrası kontrol</div>
+   </div>
+  </div>
+
+  <!-- Canlı sunucuda (:18080) otomatik açılan kontrol çubuğu -->
+  <div id="liveBar" class="toolbar" hidden>
+   <div style="width:100%">
+    <div class="row">
+     <div class="controls">
+      <select id="runScenario" aria-label="Senaryo">
+       <option value="normal">normal · Yeterli</option>
+       <option value="low">low · Yetersiz → İyileştir</option>
+       <option value="fault">fault · Hatalı → Rollback</option>
+       <option value="capacity">capacity · Kapasite yetersiz</option>
+       <option value="security">security · ACL ihlali → Rollback</option>
+      </select>
+      <select id="runConfig" aria-label="ACL Konfigürasyonu">
+       <option value="R2911.txt">R2911.txt</option>
+       <option value="demo-erp.txt">demo-erp.txt</option>
+       <option value="demo-veritabani.txt">demo-veritabani.txt</option>
+      </select>
+      <select id="runDriver" aria-label="Ölçüm Sürücüsü">
+       <option value="live">Canlı Ağ (iperf3 + tc)</option>
+       <option value="loopback">Loopback (Hızlı)</option>
+       <option value="cisco-dryrun">Cisco IOS SSH/SNMP (dry-run)</option>
+      </select>
+      <select id="runMode" aria-label="Çalıştırma Modu">
+       <option value="local">Yerel Kontrol</option>
+       <option value="jenkins">Jenkins Pipeline</option>
+      </select>
+      <button type="button" id="runBtn" class="primary">Çalıştır</button>
+      <button type="button" id="contendBtn" title="Laboratuvar ortak hat testi">Ortak Hat Testi</button>
+     </div>
+     <span class="muted" id="runMsg">Hazır</span>
+    </div>
+    <div class="rail" id="pipelineStepper">
+     <div class="step" data-st="MEASURE">1 MEASURE</div>
+     <div class="step" data-st="ANALYZE">2 ANALYZE</div>
+     <div class="step" data-st="BACKUP">3 BACKUP</div>
+     <div class="step" data-st="OPTIMIZE">4 OPTIMIZE</div>
+     <div class="step" data-st="VALIDATE">5 VALIDATE</div>
+     <div class="step" data-st="FINISH">6 COMMIT/ROLLBACK</div>
+     <div class="step" data-st="REPORT">7 REPORT</div>
+    </div>
+   </div>
+  </div>
+
+  <div class="split">
+   <div class="panel">
+    <div class="row" style="margin-bottom:8px">
+     <h2 style="margin:0">Departman Ölçümleri (Mbps)</h2>
+     <span class="muted num" id="sourceTag">—</span>
+    </div>
+    <div class="scroll"><table id="bwTable"></table></div>
+    <div class="bars" id="bwBars"></div>
+   </div>
+
+   <div class="panel">
+    <h2>Kapasite Bütçesi</h2>
+    <div class="scroll"><table id="bwBudget"></table></div>
+    <p id="bwDetail" class="muted" style="margin-top:10px"></p>
+    <div class="note-line" id="scopeNotice">Ölçüm yüklendiğinde sürücü kaynağı burada gösterilir.</div>
+    <div id="contendOut" class="note-line live" hidden></div>
+    <details id="qosDetails">
+     <summary>Linux tc çekirdek readback ve Cisco IOS QoS referansı</summary>
+     <pre class="code" id="qosCode">Henüz QoS çıktısı yok.</pre>
+    </details>
+   </div>
+  </div>
+ </section>
+
+ <!-- TOPOLOJI VE DAYANIKLILIK -->
+ <section id="sec-topo">
+  <div class="head">
+   <h1 id="topoTitle">01 · Topoloji ve Dayanıklılık</h1>
+   <div class="controls">
+    <label class="file-link">Topoloji İçe Aktar <input id="topoFile" type="file" accept=".json"></label>
+    <label for="choice" class="muted">Yedek hat</label>
+    <select id="choice"></select>
+   </div>
+  </div>
+
+  <div class="metrics">
+   <div class="metric"><div class="m-label">Ortalama kayıp</div><output id="mean"></output></div>
+   <div class="metric"><div class="m-label">En kötü kayıp</div><output id="worst"></output></div>
+   <div class="metric"><div class="m-label">Kritik köprü</div><output id="bridge"></output></div>
+   <div class="metric ok"><div class="m-label">Toplam iyileşme</div><output id="gain"></output></div>
+  </div>
+
+  <div class="panel">
+   <div class="svg-wrap">
+    <svg viewBox="0 0 1080 330" id="net" aria-label="Anahtarlar ve doğrudan bağlı diğer düğüm sayıları"></svg>
+   </div>
+   <div class="row">
+    <div id="note">Bir anahtara tıklayarak bağlantılarını incele.</div>
+    <div class="legend">
+     <span class="lg"><span class="sw" style="background:#0f766e"></span>Yeterli</span>
+     <span class="lg"><span class="sw" style="background:#c65b16"></span>Yetersiz / darboğaz</span>
+     <span class="lg"><span class="sw" style="border-top:2px dashed #0f766e"></span>Önerilen yedek hat</span>
+    </div>
+   </div>
+   <p id="topoSummary" class="muted" style="margin-top:8px"></p>
+   <details><summary id="topoAllSummary">Tüm yedek hat adayları</summary><div class="scroll" style="margin-top:8px"><table id="all"></table></div></details>
+  </div>
+ </section>
+
+ <!-- GEÇMIŞ VE EŞIK AYARLARI -->
+ <section id="sec-hist">
+  <div class="head">
+   <h1>Müdahale Geçmişi ve Parametreler</h1>
+   <span class="meta">Son 25 kayıt · bant.json</span>
+  </div>
+  <div class="split">
+   <div class="panel">
+    <h2>İşlem Adımları ve Değişiklik Geçmişi</h2>
+    <p id="bwSteps" class="muted num" style="margin-bottom:10px">—</p>
+    <div class="scroll"><table id="bwHistory"></table></div>
+   </div>
+
+   <div class="panel" id="cfgBox">
+    <div class="row" style="margin-bottom:10px">
+     <h2 style="margin:0">Departman &amp; Kapasite Ayarları (<code>bant.json</code>)</h2>
+     <div class="controls">
+      <button type="button" id="cfgAdd">+ Departman</button>
+      <button type="button" id="cfgSave" class="primary">Kaydet</button>
+     </div>
+    </div>
+    <div class="controls" style="margin-bottom:10px">
+     <label class="muted">Havuz (Mbps) <input id="cfgPool" type="number" step="0.5" min="1"></label>
+     <label class="muted">Ortak Hat (Mbps) <input id="cfgLink" type="number" step="0.5" min="1"></label>
+    </div>
+    <div class="scroll"><table id="cfgTable"></table></div>
+    <p id="cfgMsg" class="muted" style="margin-top:8px">Kaydedilen eşikler sonraki yerel ve Jenkins çalıştırmalarında geçerli olur.</p>
+   </div>
+  </div>
+ </section>
+
+ <!-- GÜVENLIK DOĞRULAMASI (ACL) -->
+ <section id="sec-sec">
+  <div class="head">
+   <h1>02 · Güvenlik Doğrulaması (ACL Politikası)</h1>
+   <span class="meta">Müdahale sonrası doğrulama kapısı</span>
+  </div>
+  <div class="split">
+   <div class="panel">
+    <h2>Politika Matrisi ve Canlı ACL Kuralları</h2>
+    <p class="muted" style="margin-bottom:8px">ACL kuralları müdahale sonrası güvenlik doğrulama kapısıdır; aşağıda politika matrisi ve son doğrulamanın kural bazlı canlı sonuçları gösterilir.</p>
+    <div class="scroll"><table id="flows"></table></div>
+    <details id="aclCasesWrap"><summary>Son doğrulamanın kural bazlı canlı sonuçları</summary><div class="scroll" style="margin-top:8px"><table id="aclCasesTable"></table></div></details>
+   </div>
+
+   <div class="panel">
+    <h2>Canlı Sistem &amp; Doğrulama Özeti</h2>
+    <p class="muted" style="margin-bottom:8px">Bu tablo sabit metin içermez; yalnızca son doğrulanan çalıştırma ve canlı servis yanıtlarından üretilir.</p>
+    <div class="scroll">
+     <table>
+      <thead><tr><th>Bileşen / Kontrol</th><th>Canlı Durum</th><th>Detay</th></tr></thead>
+      <tbody id="liveVerifyBody">
+       <tr><td>Ağ Laboratuvarı (iperf3 + tc)</td><td><span class="tag warn">BEKLENİYOR</span></td><td class="muted">Canlı sunucu yanıtı bekleniyor</td></tr>
+       <tr><td>Jenkins Pipeline</td><td><span class="tag warn">BEKLENİYOR</span></td><td class="muted">Canlı sunucu yanıtı bekleniyor</td></tr>
+       <tr><td>GLPI Envanter</td><td><span class="tag warn">BEKLENİYOR</span></td><td class="muted">Canlı sunucu yanıtı bekleniyor</td></tr>
+       <tr><td>GNS3 Topoloji</td><td><span class="tag warn">BEKLENİYOR</span></td><td class="muted">Canlı sunucu yanıtı bekleniyor</td></tr>
+       <tr><td>Son ACL Politika Kapısı</td><td><span class="tag warn">BEKLENİYOR</span></td><td class="muted">Henüz çalıştırma yüklenmedi</td></tr>
+       <tr><td>Son Otomasyon &amp; Rollback</td><td><span class="tag warn">BEKLENİYOR</span></td><td class="muted">Henüz çalıştırma yüklenmedi</td></tr>
+      </tbody>
+     </table>
+    </div>
+   </div>
+  </div>
+ </section>
+
+ <!-- ENTEGRASYONLAR VE KURULUM MERKEZI -->
+ <section id="sec-int">
+  <div class="head">
+   <h1>03 · Entegrasyonlar ve Kurulum Merkezi</h1>
+   <span class="meta">Jenkins · GLPI · GNS3 · Ağ Lab (tokenlar yerel dosyada saklanır)</span>
+  </div>
+  <div class="panel">
+   <div class="row" style="margin-bottom:10px">
+    <p class="muted" style="margin:0">İç servisler (Jenkins ve Ağ Lab) kurulumda otomatik bağlanır. Dış servis adres ve tokenlarını terminal açmadan buradan güncelleyebilirsiniz.</p>
+    <div class="controls">
+     <button type="button" id="glpiSyncBtn">GLPI Envanter Çek</button>
+     <button type="button" id="gns3SyncBtn">GNS3 Topoloji Doğrula</button>
+     <button type="button" id="intSaveBtn" class="primary">Kaydet &amp; Test Et</button>
+    </div>
+   </div>
+   <div class="scroll">
+    <table>
+     <thead><tr><th>Servis</th><th>Durum</th><th>Adres (URL)</th><th>Kullanıcı / Token</th><th>Detay</th></tr></thead>
+     <tbody>
+      <tr>
+       <td><strong>Jenkins</strong></td>
+       <td><span class="st" id="intJenkinsSt"><span class="dot"></span>—</span></td>
+       <td><input type="text" id="intJenkinsUrl" style="width:215px"></td>
+       <td>
+        <input type="text" id="intJenkinsUser" placeholder="admin" style="width:88px">
+        <input type="password" id="intJenkinsToken" placeholder="API token" style="width:140px">
+       </td>
+       <td class="muted num" id="intJenkinsInfo">—</td>
+      </tr>
+      <tr>
+       <td><strong>GLPI</strong></td>
+       <td><span class="st" id="intGlpiSt"><span class="dot"></span>—</span></td>
+       <td><input type="text" id="intGlpiUrl" style="width:215px"></td>
+       <td><input type="password" id="intGlpiToken" placeholder="OAuth / Bearer token" style="width:232px"></td>
+       <td class="muted num" id="intGlpiInfo">—</td>
+      </tr>
+      <tr>
+       <td><strong>GNS3</strong></td>
+       <td><span class="st" id="intGns3St"><span class="dot"></span>—</span></td>
+       <td><input type="text" id="intGns3Url" style="width:215px"></td>
+       <td><input type="text" id="intGns3Proj" placeholder="Proje ID (opsiyonel)" style="width:232px"></td>
+       <td class="muted num" id="intGns3Info">—</td>
+      </tr>
+      <tr>
+       <td><strong>Ağ Lab</strong></td>
+       <td><span class="st" id="intLabSt"><span class="dot"></span>—</span></td>
+       <td><input type="text" id="intLabUrl" style="width:215px"></td>
+       <td class="muted">İç Docker ağı (otomatik)</td>
+       <td class="muted num" id="intLabInfo">—</td>
+      </tr>
+     </tbody>
+    </table>
+   </div>
+   <p id="intMsg" class="muted num" style="margin-top:10px">Bağlantı ayarları yalnızca bu makinedeki yerel connections.local.json dosyasına yazılır; kaynak koda eklenmez.</p>
+  </div>
+ </section>
+</main>
+
+<script>
+const d=/*DATA*/,el=id=>document.getElementById(id),sel=el('choice'),svg=el('net');
+function buildPositions(graph,edgeList){
+ const classic={CORE:[540,35],'SW-ID':[100,133],'SW-POE':[265,133],'DIST-A':[485,133],'DIST-B':[860,133]};
+ for(let i=0;i<8;i++)classic['SW-M'+(i+1)]=[292+i*103,268];
+ const nodeSet=new Set(graph.nodes.map(n=>n.name));
+ if(Object.keys(classic).every(k=>nodeSet.has(k))&&graph.nodes.every(n=>classic[n.name]||!['switch','router','ethernet_switch','iou','dynamips'].includes(n.node_type)))return classic;
+ // Automatic hierarchical BFS layout for ANY arbitrary company topology
+ const adj=new Map();
+ for(const n of graph.nodes)adj.set(n.name,new Set());
+ for(const [a,b] of edgeList){adj.get(a)?.add(b);adj.get(b)?.add(a)}
+ let infra=graph.nodes.filter(n=>['ethernet_switch','switch','router','dynamips','iou'].includes(n.node_type)).map(n=>n.name);
+ if(infra.length<2)infra=[...adj.entries()].filter(([,v])=>v.size>=2).map(([k])=>k);
+ if(!infra.length)infra=graph.nodes.slice(0,16).map(n=>n.name);
+ const infraSet=new Set(infra);
+ const hub=infra.includes('CORE')?'CORE':[...infra].sort((a,b)=>(adj.get(b)?.size||0)-(adj.get(a)?.size||0))[0];
+ const depth=new Map([[hub,0]]),q=[hub];
+ while(q.length){
+  const u=q.shift();
+  for(const v of (adj.get(u)||[]))if(infraSet.has(v)&&!depth.has(v)){depth.set(v,depth.get(u)+1);q.push(v)}
+ }
+ for(const k of infra)if(!depth.has(k))depth.set(k,1);
+ const layers=new Map();
+ for(const [k,lv] of depth.entries()){if(!layers.has(lv))layers.set(lv,[]);layers.get(lv).push(k)}
+ const maxLv=Math.max(1,...layers.keys());
+ const out={};
+ for(const [lv,list] of layers.entries()){
+  list.sort();
+  const y=Math.round(40+lv*(230/maxLv));
+  const step=920/Math.max(1,list.length);
+  list.forEach((id,idx)=>{out[id]=[Math.round(80+step*(idx+0.5)),y]});
+ }
+ return out;
+}
+let names=new Map(d.graph.nodes.map(n=>[n.node_id,n.name])),edges=d.graph.links.map(e=>e.nodes.map(n=>names.get(n.node_id)));
+let pos=buildPositions(d.graph,edges);
+function draw(tag,a,t){let n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(let k in a)n.setAttribute(k,a[k]);if(t)n.textContent=t;svg.append(n);return n}
+function line(a,b,color,dash){if(pos[a]&&pos[b])draw('line',{x1:pos[a][0],y1:pos[a][1],x2:pos[b][0],y2:pos[b][1],stroke:color,'stroke-width':dash?3:2,'stroke-dasharray':dash?'6 4':'none'})}
+const fmt=x=>x.toFixed(2).replace('.',',');
+
+let bwColors=new Map();
+function renderBars(s,rows){
+ const host=el('bwBars');if(!host||!host.replaceChildren)return;
+ host.replaceChildren();
+ const maxRef=Math.max(10,...Object.values(s.rates||{}),...Object.values(s.minimum||{}));
+ for(const r of rows){
+  const [dept,minv,,,beforeM,afterM,restM,st]=r;
+  const val=typeof restM==='number'?restM:typeof afterM==='number'?afterM:beforeM;
+  const pct=Math.min(100,Math.round(100*val/maxRef));
+  const minPct=Math.min(100,Math.round(100*minv/maxRef));
+  const row=document.createElement('div');row.className='bar-row';
+  const nm=document.createElement('span');nm.className='bar-name';nm.textContent=dept;
+  const track=document.createElement('div');track.className='bar-track';
+  const fill=document.createElement('div');fill.className='bar-fill'+(st==='Yetersiz'?' err':st==='Tekrar ölç'?' warn':'');
+  fill.style.width=pct+'%';
+  const mark=document.createElement('div');mark.className='bar-min';mark.style.left=minPct+'%';
+  track.append(fill);track.append(mark);
+  const vl=document.createElement('span');vl.className='bar-val';vl.textContent=val+' / '+minv+' Mbps';
+  row.append(nm);row.append(track);row.append(vl);host.append(row);
+ }
+}
+function renderStepper(events,runningStage){
+ const box=el('pipelineStepper');if(!box||!box.children)return;
+ const map=new Map();
+ for(const ev of (events||[]))map.set(ev[0],ev[1]);
+ for(const node of box.children){
+  const k=node.dataset?.st;if(!k)continue;
+  let cls='step';
+  if(runningStage&&((runningStage==='COMMIT / ROLLBACK'&&k==='FINISH')||runningStage===k))cls+=' run';
+  else if(map.get(k)==='OK')cls+=' ok';
+  else if(map.get(k)==='ERROR')cls+=' err';
+  else if(events?.length&&(k==='BACKUP'||k==='OPTIMIZE')&&!map.has(k))cls+=' skip';
+  node.className=cls;
+ }
+}
+function showBandwidth(s){
+ const validSources=['TCP loopback / application pacing','Docker iperf3 + Linux tc (HTB)','Cisco IOS SSH / SNMP (dry-run)','Cisco IOS SSH / SNMP (live)'];
+ if(!s || !s.before || !validSources.includes(s.source))throw Error();
+ let median=a=>a?[...a].map(p=>p.mbps).sort((x,y)=>x-y)[1]:'—';
+ let colors=new Map(), rows=[], warnings=[];
+ for(let [d,v] of Object.entries(s.before)){
+   let final=s.restored?.[d]||s.after?.[d]||v;
+   let low=final.every(x=>x.mbps<s.minimum[d]), unstable=final.some(x=>x.mbps<s.minimum[d]);
+   if(low)warnings.push(d);
+   rows.push([d,s.minimum[d],s.rates[d],s.applied?.[d]??'—',median(v),median(s.after?.[d]),median(s.restored?.[d]),low?'Yetersiz':unstable?'Tekrar ölç':'Yeterli']);
+   for(let e of s.paths[d])if(!colors.has(e)||unstable)colors.set(e,unstable?'#c65b16':'#008471');
+ }
+ el('bwTable').replaceChildren();el('bwHistory').replaceChildren();
+ table('bwTable',['Birim','Min.','Tahsis','Denenen','Önce','Sonra','Geri alma','Son test'],rows);
+ table('bwHistory',['Zaman (UTC)','İş','Senaryo','Karar'],s.history||[]);
+ renderBars(s,rows);
+ renderStepper(s.events,null);
+ const stateLabel=({NORMAL:'Müdahale gerekmedi',CAPACITY:'Kapasite yetersiz · değişiklik yok',COMMIT:'İyileştirme korundu',ROLLBACK_VERIFIED:'Geri alma doğrulandı',ROLLBACK_FAILED:'Geri alma doğrulanamadı',INCOMPLETE:'İşlem tamamlanmadı',UNSAFE:'Güvenli plan üretilemedi',RECHECK:'Tekrar ölçüm gerekli'})[s.result]||s.result;
+ el('bwState').textContent=stateLabel;
+ const decCls=(s.result==='NORMAL'||s.result==='COMMIT')?'ok':(s.result==='CAPACITY'||s.result==='RECHECK'||s.result==='ROLLBACK_VERIFIED')?'warn':'err';
+ el('kpiDecisionCard').className='metric '+decCls;
+ el('bwInfo').textContent=(s.pre_experiment_restored?'Deney öncesi profil geri yüklendi · Tabloda deney sonuçları gösteriliyor · ':'')+(s.build?'Jenkins #'+s.build:'Yerel kontrol')+' · '+s.scenario+(s.run_id?' · '+s.run_id:'')+' · '+new Date(s.time).toLocaleString('tr-TR');
+ el('sourceTag').textContent=(s.driver||'loopback')+' · '+s.source;
+ const sn=el('scopeNotice');
+ if(sn){
+  if(s.driver==='live-net'||s.source==='Docker iperf3 + Linux tc (HTB)'){
+   sn.className='note-line live';
+   sn.textContent='Canlı ağ sürücüsü: Bağımsız konteynerler → core-router (Linux tc HTB) → sunucular arasında gerçek iperf3 TCP transferi ve çekirdek readback.'+(s.mutated_during_measure===false?' (Salt-okunur ölçüm: mevcut QoS değiştirilmedi)':'');
+  }else{
+   sn.className='note-line';
+   sn.textContent='Loopback sürücüsü: 127.0.0.1 üzerinde hızlı karar/rollback testi. Gerçek konteyner trafiği için Canlı Ağ (iperf3 + tc) seçin.';
+  }
+ }
+ const qc=el('qosCode');
+ if(qc){
+  const parts=[];
+  if(s.tc_readback){
+   parts.push('! LINUX KERNEL TC READBACK ('+(s.tc_readback.iface||'-')+')');
+   parts.push('Pool: '+s.tc_readback.pool_mbps+' Mbps | Laboratuvar ortak hattı: '+s.tc_readback.link_mbps+' Mbps');
+   for(const [d,c] of Object.entries(s.tc_readback.counters||{})){
+    const db=s.tc_readback.delta_bytes?.[d];
+    parts.push(' '+d+' ['+c.classid+']: toplam '+c.sent_bytes+' B ('+c.sent_pkts+' pkt)'+(db!=null?' · ölçüm penceresi +'+db+' B':''));
+   }
+  }
+  if(s.cisco_qos?.apply){
+   if(parts.length)parts.push('');
+   parts.push(...s.cisco_qos.apply,'','! CISCO ROLLBACK REFERANSI',...s.cisco_qos.rollback);
+  }
+  qc.textContent=parts.length?parts.join('\n'):'QoS çıktısı yok.';
+ }
+ el('bwBudget').replaceChildren();
+ const budget=[];
+ for(const [phase,label] of [['before','Önce'],['applied','Denenen'],['final','Son']]){
+   const a=s.allocation?.[phase];
+   if(!a)continue;
+   for(const [name,m] of Object.entries({'Havuz':a.pool,...a.shared}))
+     budget.push([label,name,m.limit_mbps,m.allocated_mbps,m.available_mbps,'%'+m.utilization_pct.toLocaleString('tr-TR')]);
+ }
+ if(budget.length)table('bwBudget',['Aşama','Bütçe','Sınır','Tahsis','Boş','Tahsis %'],budget);
+ const fin=s.allocation?.final;
+ const mfin=s.measured_usage?.final||s.measured_usage?.before;
+ if(fin?.pool){
+  el('kpiPool').textContent='%'+fin.pool.utilization_pct.toLocaleString('tr-TR');
+  el('kpiPoolSub').textContent='Tahsis '+fin.pool.allocated_mbps+'/'+fin.pool.limit_mbps+' Mbps'+(mfin?.pool?' · Test penceresi %'+mfin.pool.utilization_pct.toLocaleString('tr-TR'):'');
+  el('kpiPoolCard').className='metric '+(fin.pool.utilization_pct>=95?'err':fin.pool.utilization_pct>=85?'warn':'');
+ }else{
+  el('kpiPool').textContent='Belirsiz';
+  el('kpiPoolSub').textContent='İşlem tamamlanmadı veya geri alma doğrulanamadı';
+  el('kpiPoolCard').className='metric err';
+ }
+ const sharedEntries=Object.entries(fin?.shared||{});
+ sharedEntries.sort((a,b)=>(b[1].utilization_pct||0)-(a[1].utilization_pct||0));
+ const [topEdge,sh]=sharedEntries[0]||[null,null];
+ const msh=topEdge?mfin?.shared?.[topEdge]:null;
+ if(sh){
+  if(el('kpiSharedLabel'))el('kpiSharedLabel').textContent='Ortak Hat · '+topEdge.replace('/','–');
+  el('kpiShared').textContent='%'+sh.utilization_pct.toLocaleString('tr-TR');
+  el('kpiSharedSub').textContent='Tahsis '+sh.allocated_mbps+'/'+sh.limit_mbps+' Mbps'+(msh?' · Test penceresi %'+msh.utilization_pct.toLocaleString('tr-TR'):'');
+  el('kpiSharedCard').className='metric '+(sh.utilization_pct>=95?'err':sh.utilization_pct>=85?'warn':'');
+ }else{
+  el('kpiShared').textContent='—';
+  el('kpiSharedSub').textContent='Ortak hat bulunmadı';
+ }
+ if(el('aclCasesTable'))el('aclCasesTable').replaceChildren();
+ if(s.acl_cases?.length&&el('aclCasesTable')){
+  el('aclCasesTable').replaceChildren();
+  table('aclCasesTable',['Akış','Durum','Detay'],s.acl_cases.map(c=>[c.name,c.status==='passed'?'GEÇTİ':c.status==='failed'?'İHLAL':'BEKLEYEN',c.detail]));
+ }
+ if(s.acl){
+  const f=Number(s.acl.failures||0),sk=Number(s.acl.skipped||0),tot=Number(s.acl.tests||0);
+  const aclRecovered=Boolean(s.acl_error)&&s.result==='ROLLBACK_VERIFIED'&&f===0;
+  const aclFailed=f>0||s.result==='ROLLBACK_FAILED'||(Boolean(s.acl_error)&&!aclRecovered);
+  el('kpiAcl').textContent=aclFailed?'ACL İhlali / Başarısız':aclRecovered?'İhlal → Geri Alındı':(tot-sk)+'/'+(tot-sk)+' Geçti';
+  el('kpiAclSub').textContent=(aclRecovered?'Önceki ACL doğrulandı · ':'')+'hata '+f+', bekleyen '+sk;
+  el('kpiAclCard').className='metric '+(aclFailed?'err':aclRecovered?'warn':'ok');
+ }
+ el('bwDetail').textContent='Havuz '+s.pool+' Mbps · Ortak hat '+s.link+' Mbps · '+(warnings.length?'Yetersiz: '+warnings.join(', '):'Kalıcı yetersizlik yok')+(s.result==='ROLLBACK_FAILED'?' · Son durum belirsiz':'');
+ el('bwSteps').textContent=s.events.map(a=>a.join(' ')).join(' → ')+ (s.acl_error?' · ACL ihlali tespit edildi':'')+' · ACL hata '+s.acl?.failures+', bekleyen '+s.acl?.skipped;
+ bwColors=colors;update();
+}
+el('bwFile').onchange=async e=>{try{showBandwidth(JSON.parse(await e.target.files[0].text()))}catch{el('bwInfo').textContent='Yüklenemedi.'}};
+const snapshot=/*BAND*/null;
+
+function update(){
+ const hasOpts=d.options&&d.options.length>0;
+ let r=hasOpts?d.options[+sel.value]||d.options[0]:['—','—',0,0,0,0,d.stats.bridges];
+ let m=Math.max(1,edges.length);
+ el('mean').textContent=fmt(r[2]/m)+' → '+fmt(r[3]/m);el('worst').textContent=r[4]+' → '+r[5];el('bridge').textContent=d.stats.bridges+' → '+r[6];el('gain').textContent='%'+fmt(r[2]?100*(1-r[3]/r[2]):0);
+ svg.replaceChildren();
+ if(bwColors.size&&pos.CORE)for(const [id,x] of [['N31',730],['N33',940]]){
+   if(!edges.some(e=>e.includes('CORE')&&e.includes(id))||pos[id])continue;
+   draw('line',{x1:pos.CORE[0],y1:pos.CORE[1],x2:x,y2:id==='N31'?72:23,stroke:bwColors.get('CORE/'+id)||'#9ca3af','stroke-width':2.5});
+   draw('text',{x,y:id==='N31'?77:28},id==='N31'?'N31 · ERP':'N33 · BT');
+ }
+ edges.forEach(e=>line(...e,bwColors.get([...e].sort().join('/'))||'#9ca3af',false));if(hasOpts)line(r[0],r[1],'#0f766e',true);
+ el('note').textContent=hasOpts?'Seçili aday: '+r[0]+' ↔ '+r[1]+' · Bağlantıları görmek için bir anahtara tıklayın.':'Yedek hat adayı bulunamadı.';
+ for(let [id,[x,y]] of Object.entries(pos)){
+ let near=edges.filter(e=>e.includes(id)).flat().filter(s=>s!==id);
+ let box=draw('rect',{x:x-46,y:y-20,width:92,height:40,rx:6,fill:r.slice(0,2).includes(id)?'#e6f4f1':'#ffffff',stroke:r.slice(0,2).includes(id)?'#0f766e':'#9ca3af',tabindex:0,role:'button','aria-label':id});
+ box.style.cursor='pointer';box.onclick=()=>el('note').textContent=id+' · komşular: '+near.join(', ');box.onkeydown=e=>{if(e.key==='Enter')box.onclick()};
+ draw('text',{x,y:y+4,'text-anchor':'middle','pointer-events':'none'},id+' +'+near.filter(s=>!pos[s]).length);
+ }}
+function renderTopologyMeta(){
+ if(el('topoTitle'))el('topoTitle').textContent='01 · Topoloji ve Dayanıklılık ('+d.stats.nodes+' Düğüm / '+d.stats.links+' Bağlantı)';
+ if(el('topoAllSummary'))el('topoAllSummary').textContent='Tüm '+d.options.length+' yedek hat adayı';
+ if(el('topoSummary')){
+  if(d.options.length){
+   const b=d.options[0],ties=d.options.filter(o=>o[3]===b[3]).length;
+   el('topoSummary').textContent='En iyi aday: '+b[0]+' ↔ '+b[1]+' (toplam kayıp '+b[2]+' → '+b[3]+', '+ties+' eşdeğer en iyi seçenek).';
+  }else el('topoSummary').textContent='Bu topolojide ek yedek hat adayı bulunmadı.';
+ }
+}
+function loadTopologyData(payload){
+ d.graph=payload.graph;d.stats=payload.stats;d.options=payload.options||[];
+ names=new Map(d.graph.nodes.map(n=>[n.node_id,n.name]));
+ edges=d.graph.links.map(e=>e.nodes.map(n=>names.get(n.node_id)));
+ pos=buildPositions(d.graph,edges);
+ sel.replaceChildren();
+ d.options.forEach((r,i)=>sel.add(new Option((i+1)+'. '+r[0]+' ↔ '+r[1],i)));
+ sel.value=0;
+ el('all').replaceChildren();
+ table('all',['Hat A','Hat B','Toplam önce','Sonra','En kötü önce','Sonra','Kalan köprü'],d.options);
+ renderTopologyMeta();update();
+}
+function table(id,head,rows){let t=el(id);for(let row of [head,...rows]){let tr=t.insertRow();for(let val of row){let c=document.createElement(row===head?'th':'td');c.textContent=val;tr.append(c)}}}
+d.options.forEach((r,i)=>sel.add(new Option((i+1)+'. '+r[0]+' ↔ '+r[1],i)));sel.onchange=update;renderTopologyMeta();update();
+table('all',['Hat A','Hat B','Toplam önce','Sonra','En kötü önce','Sonra','Kalan köprü'],d.options);
+table('flows',['Kaynak','Hedef','Protokol','Gerekli','Önce','Öneri','Sahip','Gerekçe'],d.flows.map(r=>[r.kaynak,r.hedef,r.protokol,r.gerekli==='1'?'Evet':'Hayır',r.once,r.sonra,r.sahip,r.gerekce]));
+if(snapshot?.before)showBandwidth(snapshot);
+
+function stClass(st){if(st==='ONLINE'||st==='HTTP_OK')return 'st ok';if(st==='AUTH_REQUIRED'||st==='NO_BUILD'||st==='CHECKING')return 'st warn';return 'st err'}
+function appendCfgRow(t,dept,src,dst,minv,ratev){
+ const tr=t.insertRow();
+ const makeInp=(type,val,field,w)=>{
+  const td=document.createElement('td'),inp=document.createElement('input');
+  inp.type=type;inp.value=val;inp.dataset.field=field;if(w)inp.style.width=w;
+  if(type==='number'){inp.step='0.5';inp.min='0.1';inp.max='10000'}
+  td.append(inp);tr.append(td);
+ };
+ makeInp('text',dept,'dept','105px');
+ makeInp('text',src,'src','74px');
+ makeInp('text',dst,'dst','74px');
+ makeInp('number',minv,'min','72px');
+ makeInp('number',ratev,'rate','72px');
+ const tdDel=document.createElement('td'),btn=document.createElement('button');
+ btn.type='button';btn.className='quiet';btn.textContent='×';btn.title='Departmanı sil';
+ btn.onclick=()=>{if(t.rows.length>2)tr.remove()};
+ tdDel.append(btn);tr.append(tdDel);
+}
+function renderConfig(cfg){
+ if(!cfg||!cfg.profiles)return;
+ el('cfgPool').value=cfg.pool;el('cfgLink').value=cfg.link;
+ const t=el('cfgTable');t.replaceChildren();
+ const head=t.insertRow();for(const h of ['Departman','Kaynak','Hedef','Min.','Başlangıç','']){const th=document.createElement('th');th.textContent=h;head.append(th)}
+ for(const [dept,[src,dst,minv,ratev]] of Object.entries(cfg.profiles))appendCfgRow(t,dept,src,dst,minv,ratev);
+}
+async function initLive(){
+ let panelKey='',draft=false;
+ const fetch=async(path,opts={})=>{
+   const headers={...opts.headers};
+   if(panelKey)headers['X-Panel-Token']=panelKey;
+   let response=await window.fetch(path,{...opts,headers,redirect:'error'});
+   if(response.status===401){
+     panelKey=window.prompt('NetGraph panel anahtarını girin')||'';
+     if(!panelKey)throw Error('Kimlik doğrulaması gerekli');
+     response=await window.fetch(path,{...opts,headers:{...headers,'X-Panel-Token':panelKey},redirect:'error'});
+   }
+   return response;
+ };
+ const reloadGraph=async()=>{
+   const r=await fetch('/api/topology',{cache:'no-store'});
+   if(!r.ok)throw Error('Topoloji alınamadı');
+   const graph=await r.json();
+   draft=!!graph.draft;
+   bwColors=new Map();
+   loadTopologyData(graph);
+   if(draft)el('topoSummary').textContent='Taslak topoloji · Birimleri düzenleyip kaydedin.';
+ };
+ try{await reloadGraph()}catch{el('modeBadge').textContent='Topoloji doğrulanamadı'}
+
+ let cfgLoaded=false,intLoaded=false,modeInit=false,lastTime=null,cfgCache=null,timer=null;
+ const setSvc=(id,label,obj)=>{
+  const n=el(id),st=obj?.status||'OFFLINE';
+  if(!n)return;
+  n.className=stClass(st);n.replaceChildren();
+  const dot=document.createElement('span');dot.className='dot';
+  n.append(dot,label+':'+st+(obj?.number?'#'+obj.number:''));
+ };
+ function renderIntegrations(ints,svcs){
+  if(!ints)return;
+  if(!intLoaded){
+   el('intJenkinsUrl').value=ints.jenkins?.url||'';
+   el('intJenkinsUser').value=ints.jenkins?.user||'';
+   el('intGlpiUrl').value=ints.glpi?.url||'';
+   el('intGns3Url').value=ints.gns3?.url||'';
+   el('intGns3Proj').value=ints.gns3?.projectId||'';
+   el('intLabUrl').value=ints.lab?.url||'';
+   intLoaded=true;
+  }
+  el('intJenkinsToken').placeholder=ints.jenkins?.hasToken?'Kayıtlı ('+ints.jenkins.tokenSource+')':'API token girin';
+  el('intGlpiToken').placeholder=ints.glpi?.hasToken?'Kayıtlı ('+ints.glpi.tokenSource+')':'OAuth / Bearer token';
+  setSvc('intJenkinsSt','',svcs?.jenkins);
+  setSvc('intGlpiSt','',svcs?.glpi);
+  setSvc('intGns3St','',svcs?.gns3);
+  setSvc('intLabSt','',svcs?.lab);
+  const j=svcs?.jenkins||{},gl=svcs?.glpi||{},gn=svcs?.gns3||{},lb=svcs?.lab||{};
+  el('intJenkinsInfo').textContent=j.number?'Build #'+j.number+' ('+(j.result||'-')+') · token:'+ints.jenkins?.tokenSource:'token:'+ints.jenkins?.tokenSource;
+  el('intGlpiInfo').textContent=(gl.http?'HTTP '+gl.http:'—')+(gl.computers!=null?' · '+gl.computers+' varlık':' · token:'+(ints.glpi?.tokenSource||'none'));
+  el('intGns3Info').textContent=gn.version?'v'+gn.version+' · '+(gn.projects||0)+' proje':'kapalı (yerel graf)';
+  el('intLabInfo').textContent=lb.iface?lb.iface+' · '+Object.values(lb.clients||{}).filter(Boolean).length+' / '+Object.keys(lb.clients||{}).length+' uç':'kapalı';
+ }
+ function renderVerifySummary(svcs,res){
+  const tb=el('liveVerifyBody');if(!tb||!tb.replaceChildren)return;
+  tb.replaceChildren();
+  const row=(label,st,cls,detail)=>{
+   const tr=tb.insertRow();
+   const c1=document.createElement('td');c1.textContent=label;
+   const c2=document.createElement('td'),sp=document.createElement('span');sp.className='tag '+cls;sp.textContent=st;c2.append(sp);
+   const c3=document.createElement('td');c3.className='muted num';c3.textContent=detail;
+   tr.append(c1,c2,c3);
+  };
+  const lb=svcs?.lab||{},jk=svcs?.jenkins||{},gl=svcs?.glpi||{},gn=svcs?.gns3||{};
+  row('Ağ Laboratuvarı (iperf3 + tc)',lb.status||'OFFLINE',lb.status==='ONLINE'?'ok':'err',lb.iface?lb.iface+' · '+Object.values(lb.clients||{}).filter(Boolean).length+' / '+Object.keys(lb.clients||{}).length+' uç':'Erişilemiyor');
+  row('Jenkins Pipeline',jk.status||'OFFLINE',jk.status==='ONLINE'?'ok':jk.status==='AUTH_REQUIRED'?'warn':'err',jk.number?'Build #'+jk.number+' ('+(jk.result||'-')+')':'Bağlantı/yetki gerekli');
+  row('GLPI Envanter',gl.status||'OFFLINE',gl.status==='HTTP_OK'?'ok':'err',gl.http?'HTTP '+gl.http+(gl.computers!=null?' · '+gl.computers+' varlık':''):'Erişilemiyor');
+  row('GNS3 Topoloji Sunucusu',gn.status||'OFFLINE',gn.status==='ONLINE'?'ok':'warn',gn.version?'v'+gn.version+' · '+(gn.projects||0)+' proje':'Kapalı (kayıtlı baseline aktif)');
+  if(res?.acl){
+   const f=Number(res.acl.failures||0),sk=Number(res.acl.skipped||0),tot=Number(res.acl.tests||0);
+   const rec=Boolean(res.acl_error)&&res.result==='ROLLBACK_VERIFIED'&&f===0;
+   const bad=f>0||res.result==='ROLLBACK_FAILED'||(Boolean(res.acl_error)&&!rec);
+   row('Son ACL Politika Kapısı',bad?'İHLAL / HATA':rec?'İHLAL → GERİ ALINDI':'GEÇTİ',bad?'err':rec?'warn':'ok',(tot-sk)+'/'+(tot-sk)+' kural · hata '+f+' · bekleyen '+sk);
+  }else row('Son ACL Politika Kapısı','BEKLENİYOR','warn','Henüz çalıştırma yok');
+  if(res?.result){
+   const cls=(res.result==='NORMAL'||res.result==='COMMIT')?'ok':(res.result==='ROLLBACK_VERIFIED'||res.result==='CAPACITY')?'warn':'err';
+   row('Son Otomasyon & Rollback',res.result,cls,(res.driver||'loopback')+' · '+res.scenario+(res.run_id?' · '+res.run_id:''));
+  }else row('Son Otomasyon & Rollback','BEKLENİYOR','warn','Henüz çalıştırma yok');
+ }
+ async function poll(){
+  try{
+   const r=await fetch('/api/state',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);
+   const st=await r.json();
+   el('liveBar').hidden=false;
+   el('modeBadge').textContent=location.host;
+   setSvc('svcLab','lab',st.services?.lab);
+   setSvc('svcJenkins','jenkins',st.services?.jenkins);
+   setSvc('svcGlpi','glpi',st.services?.glpi);
+   setSvc('svcGns3','gns3',st.services?.gns3);
+   renderIntegrations(st.integrations,st.services);
+   renderVerifySummary(st.services,st.result);
+   if(!modeInit&&st.jenkinsReady){el('runMode').value='jenkins';modeInit=true}
+   const j=st.job||{};
+   const jobEl=el('svcJob');
+   const jobErr=j.stage==='ERROR'||j.outcome==='ROLLBACK_FAILED'||j.outcome==='INCOMPLETE';
+   jobEl.className=j.running?'st warn':jobErr?'st err':'st ok';
+   jobEl.replaceChildren();
+   const jdot=document.createElement('span');jdot.className='dot';
+   jobEl.append(jdot,(j.stage||'IDLE')+(j.build?'#'+j.build:''));
+   el('runBtn').disabled=draft||Boolean(j.running);
+   el('cfgSave').disabled=Boolean(j.running);
+   if(el('contendBtn'))el('contendBtn').disabled=Boolean(j.running);
+   if(j.error)el('runMsg').textContent=j.error;
+   else if(j.running)el('runMsg').textContent=(j.fallback?'Yerel fallback: ':'Çalışıyor: ')+(j.scenario||'')+' · '+(j.stage||'');
+   else if(j.outcome)el('runMsg').textContent='Sonuç ('+(j.mode||'local')+(j.driver?' / '+j.driver:'')+') → '+j.outcome;
+   if(j.running)renderStepper(st.result?.events||[],j.stage);
+   const editingCfg=el('cfgBox')?.contains?.(document.activeElement);
+   if(st.config&&(!cfgLoaded||(!editingCfg&&JSON.stringify(st.config)!==JSON.stringify(cfgCache)))){cfgCache=st.config;renderConfig(st.config);cfgLoaded=true}
+   if(!draft&&st.result?.before&&st.result.time!==lastTime){lastTime=st.result.time;showBandwidth(st.result)}
+   if(j.running&&!timer)timer=setInterval(poll,800);
+   else if(!j.running&&timer){clearInterval(timer);timer=null}
+  }catch{
+   el('modeBadge').textContent='Bağlantı kesildi · gösterilen kayıtlar eski olabilir';
+   for(const id of ['runBtn','contendBtn','cfgSave'])el(id).disabled=true;
+   for(const id of ['svcLab','svcJenkins','svcGlpi','svcGns3'])setSvc(id,id,null);
+   el('bwState').textContent='Güncel durum bilinmiyor';lastTime=null;
+  }
+ }
+ el('refreshBtn').onclick=poll;
+ el('runBtn').onclick=async()=>{
+  el('runMsg').textContent='Başlatılıyor...';
+  try{
+   const r=await fetch('/api/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({scenario:el('runScenario').value,config:el('runConfig').value,mode:el('runMode').value,driver:el('runDriver').value})});
+   const d=await r.json();
+   if(!r.ok){el('runMsg').textContent=d.error||'Başlatılamadı.';return}
+   el('runMsg').textContent=d.fallback?'Jenkins token yok; yerel motorda başlatıldı.':'Başlatıldı ('+d.mode+' / '+d.driver+').';
+   poll();
+  }catch{el('runMsg').textContent='Sunucuya ulaşılamadı.'}
+ };
+ if(el('contendBtn'))el('contendBtn').onclick=async()=>{
+  const out=el('contendOut');out.hidden=false;out.textContent='Laboratuvar ortak hattı eşzamanlı yük testi çalışıyor...';
+  el('contendBtn').disabled=true;
+  try{
+   const r=await fetch('/api/contend',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+   const d=await r.json();
+   if(!r.ok){out.textContent=d.error||'Test çalışmadı.';return}
+   const parts=Object.entries(d.flows).map(([k,v])=>k+': '+v.mbps+' Mbps');
+   out.textContent='Eşzamanlı Laboratuvar ortak hattı doygunluk testi (talep '+d.demand_mbps+' Mbps → tc 1:10 sınır '+d.limit_mbps+' Mbps) → '+parts.join(' · ')+' | Toplam: '+d.total_mbps+' Mbps'+(d.capped?' (sınır doğrulandı)':'');
+  }catch{out.textContent='Ağ laboratuvarına ulaşılamadı.'}
+  finally{el('contendBtn').disabled=false}
+ };
+ if(el('cfgAdd'))el('cfgAdd').onclick=()=>{appendCfgRow(el('cfgTable'),'YeniBirim',d.graph.nodes[0].name,d.graph.nodes.at(-1).name,4,6)};
+ el('cfgSave').onclick=async()=>{
+  const profiles=Object.create(null);
+  const rows=[...el('cfgTable').rows].slice(1);
+  for(const tr of rows){
+   const m={};
+   for(const inp of tr.querySelectorAll('input'))m[inp.dataset.field]=inp.value;
+   const name=(m.dept||'').trim();
+   if(!name||Object.hasOwn(profiles,name)){el('cfgMsg').textContent='Birim adları boş veya tekrarlı olamaz.';return}
+   profiles[name]=[(m.src||'').trim(),(m.dst||'').trim(),Number(m.min),Number(m.rate)];
+  }
+  const payload={pool:Number(el('cfgPool').value),link:Number(el('cfgLink').value),profiles};
+  try{
+   const r=await fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+   const d=await r.json();
+   if(!r.ok){el('cfgMsg').textContent=d.error||'Kayıt başarısız.';return}
+   cfgCache=d;renderConfig(d);await reloadGraph();el('cfgMsg').textContent='bant.json kaydedildi ('+Object.keys(d.profiles).length+' departman).';
+  }catch{el('cfgMsg').textContent='Kaydedilemedi.'}
+ };
+ if(el('topoFile'))el('topoFile').onchange=async e=>{
+  const file=e.target.files?.[0];if(!file)return;
+  try{
+   const graph=JSON.parse(await file.text());
+   const r=await fetch('/api/topology/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(graph)});
+   const res=await r.json();
+   if(!r.ok){el('topoSummary').textContent=res.error||'Topoloji yüklenemedi.';return}
+   draft=true;el('runBtn').disabled=true;loadTopologyData(res);
+   el('topoSummary').textContent='Taslak · Uyumlu departmanları kaydedin: '+res.stats.nodes+' düğüm / '+res.stats.links+' bağlantı (Merkez: '+res.hub+').';
+  }catch{el('topoSummary').textContent='Geçersiz topoloji JSON dosyası.'}
+ };
+ if(el('intSaveBtn'))el('intSaveBtn').onclick=async()=>{
+  el('intMsg').textContent='Bağlantılar kaydediliyor ve test ediliyor...';
+  const body={
+   jenkins:{url:el('intJenkinsUrl').value,user:el('intJenkinsUser').value,token:el('intJenkinsToken').value},
+   glpi:{url:el('intGlpiUrl').value,token:el('intGlpiToken').value},
+   gns3:{url:el('intGns3Url').value,projectId:el('intGns3Proj').value},
+   lab:{url:el('intLabUrl').value}
+  };
+  try{
+   const r=await fetch('/api/integrations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+   const d=await r.json();
+   if(!r.ok){el('intMsg').textContent=d.error||'Kayıt başarısız.';return}
+   el('intJenkinsToken').value='';el('intGlpiToken').value='';
+   renderIntegrations(d.integrations,d.services);
+   setSvc('svcLab','lab',d.services?.lab);setSvc('svcJenkins','jenkins',d.services?.jenkins);
+   setSvc('svcGlpi','glpi',d.services?.glpi);setSvc('svcGns3','gns3',d.services?.gns3);
+   el('intMsg').textContent='Bağlantılar kaydedildi ve canlı sağlık kontrolü yenilendi.';
+  }catch{el('intMsg').textContent='Bağlantılar kaydedilemedi.'}
+ };
+ if(el('glpiSyncBtn'))el('glpiSyncBtn').onclick=async()=>{
+  el('intMsg').textContent='GLPI envanteri sorgulanıyor...';
+  try{
+   const r=await fetch('/api/glpi/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+   const d=await r.json();
+   el('intMsg').textContent=d.message||(d.ok?'GLPI senkronize edildi.':'GLPI senkronizasyonu başarısız.');
+  }catch{el('intMsg').textContent='GLPI sorgulanamadı.'}
+ };
+ if(el('gns3SyncBtn'))el('gns3SyncBtn').onclick=async()=>{
+  el('intMsg').textContent='GNS3 topolojisi doğrulanıyor...';
+  try{
+   const r=await fetch('/api/gns3/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({projectId:el('intGns3Proj').value})});
+   const d=await r.json();
+   el('intMsg').textContent=d.message||(d.ok?'GNS3 doğrulandı.':'GNS3 erişilemiyor.');
+  }catch{el('intMsg').textContent='GNS3 sorgulanamadı.'}
+ };
+ await poll();
+ setInterval(()=>{if(!timer)poll()},6000);
+}
+if(typeof fetch==='function'&&typeof location!=='undefined'&&/^https?:/.test(location.protocol))initLive();
+</script></body></html>

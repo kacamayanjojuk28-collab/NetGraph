@@ -1,0 +1,206 @@
+name: netgraph-platform
+services:
+  db:
+    image: mysql:8.4@sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5
+    environment:
+      MYSQL_DATABASE: glpi
+      MYSQL_USER: glpi
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env or run Baslat.bat}
+      MYSQL_ROOT_PASSWORD: ${ROOT_PASSWORD:?Set ROOT_PASSWORD in .env or run Baslat.bat}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -uglpi glpi -e 'SELECT 1'"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    networks:
+      - default
+
+  glpi:
+    image: glpi/glpi:latest@sha256:6d553bd7d991ada792afde04bcd9ff8617f0483bc4c7dd87666e708dc5f501c2
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:18081:80"
+    environment:
+      GLPI_DB_HOST: db
+      GLPI_DB_PORT: "3306"
+      GLPI_DB_NAME: glpi
+      GLPI_DB_USER: glpi
+      GLPI_DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env or run Baslat.bat}
+      GLPI_SKIP_AUTOUPDATE: "true"
+    volumes:
+      - glpi_data:/var/glpi
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1/') === false ? 1 : 0);"]
+      interval: 15s
+      timeout: 8s
+      retries: 20
+      start_period: 90s
+    networks:
+      - default
+
+  jenkins:
+    build: .
+    ports:
+      - "127.0.0.1:18082:8080"
+    environment:
+      - NETGRAPH_LAB_URL=http://core-router:18090
+    volumes:
+      # Least-privilege file mounts only — .env and connections.local.json are NEVER exposed to containers.
+      - ./bant.py:/opt/netgraph/bant.py:ro
+      - ./lab-profile.json:/opt/netgraph/lab-profile.json:ro
+      - ./bant.json:/opt/netgraph/bant.json:ro
+      - ./inventory.py:/opt/netgraph/inventory.py:ro
+      - ./baseline.json:/opt/netgraph/baseline.json:ro
+      - ./NetGraph.html:/opt/netgraph/NetGraph.html:ro
+      - ./Jenkinsfile:/opt/netgraph/Jenkinsfile:ro
+      - ./R2911.txt:/opt/netgraph/R2911.txt:ro
+      - ./demo-erp.txt:/opt/netgraph/demo-erp.txt:ro
+      - ./demo-veritabani.txt:/opt/netgraph/demo-veritabani.txt:ro
+      - ./acl_model.py:/opt/netgraph/acl_model.py:ro
+      - ./degisiklik_kontrol.py:/opt/netgraph/degisiklik_kontrol.py:ro
+      - ./politika.csv:/opt/netgraph/politika.csv:ro
+      - ./topoloji.json:/opt/netgraph/topoloji.json:ro
+      - ./.secrets:/run/netgraph-secrets
+      - jenkins_home:/var/jenkins_home
+    networks:
+      - default
+
+  core-router:
+    build:
+      context: .
+      dockerfile: Dockerfile.lab
+    command: ["--role", "router", "--port", "18090"]
+    cap_add:
+      - NET_ADMIN
+    sysctls:
+      - net.ipv4.ip_forward=1
+    ports:
+      - "127.0.0.1:18090:18090"
+    volumes:
+      - ./lab-profile.json:/opt/netgraph/lab-profile.json:ro
+      - ./lab_agent.py:/opt/netgraph/lab_agent.py:ro
+      - ./.secrets/lab.token:/run/netgraph-secrets/lab.token:ro
+      - ./.secrets/probe.token:/run/netgraph-secrets/probe.token:ro
+      - ./lab-defaults.json:/opt/netgraph/lab-defaults.json:ro
+      - qos_state:/var/lib/netgraph
+    networks:
+      default: {}
+      dept_net:
+        ipv4_address: 10.45.100.254
+      srv_net:
+        ipv4_address: 10.45.200.254
+
+  # BEGIN CLIENTS
+  lab-idari:
+    build:
+      context: .
+      dockerfile: Dockerfile.lab
+    command: ["--role", "client", "--dept", "İdari", "--route-cidr", "10.45.200.0/24", "--route-gw", "10.45.100.254"]
+    cap_add:
+      - NET_ADMIN
+    depends_on:
+      - core-router
+    volumes:
+      - ./lab-profile.json:/opt/netgraph/lab-profile.json:ro
+      - ./lab_agent.py:/opt/netgraph/lab_agent.py:ro
+      - ./.secrets/probe.token:/run/netgraph-secrets/lab.token:ro
+    networks:
+      dept_net:
+        ipv4_address: 10.45.100.4
+
+  lab-tesis:
+    build:
+      context: .
+      dockerfile: Dockerfile.lab
+    command: ["--role", "client", "--dept", "Tesis", "--route-cidr", "10.45.200.0/24", "--route-gw", "10.45.100.254"]
+    cap_add:
+      - NET_ADMIN
+    depends_on:
+      - core-router
+    volumes:
+      - ./lab-profile.json:/opt/netgraph/lab-profile.json:ro
+      - ./lab_agent.py:/opt/netgraph/lab_agent.py:ro
+      - ./.secrets/probe.token:/run/netgraph-secrets/lab.token:ro
+    networks:
+      dept_net:
+        ipv4_address: 10.45.100.35
+
+  lab-uretim:
+    build:
+      context: .
+      dockerfile: Dockerfile.lab
+    command: ["--role", "client", "--dept", "Üretim", "--route-cidr", "10.45.200.0/24", "--route-gw", "10.45.100.254"]
+    cap_add:
+      - NET_ADMIN
+    depends_on:
+      - core-router
+    volumes:
+      - ./lab-profile.json:/opt/netgraph/lab-profile.json:ro
+      - ./lab_agent.py:/opt/netgraph/lab_agent.py:ro
+      - ./.secrets/probe.token:/run/netgraph-secrets/lab.token:ro
+    networks:
+      dept_net:
+        ipv4_address: 10.45.100.50
+
+  lab-bt:
+    build:
+      context: .
+      dockerfile: Dockerfile.lab
+    command: ["--role", "client", "--dept", "BT", "--route-cidr", "10.45.200.0/24", "--route-gw", "10.45.100.254"]
+    cap_add:
+      - NET_ADMIN
+    depends_on:
+      - core-router
+    volumes:
+      - ./lab-profile.json:/opt/netgraph/lab-profile.json:ro
+      - ./lab_agent.py:/opt/netgraph/lab_agent.py:ro
+      - ./.secrets/probe.token:/run/netgraph-secrets/lab.token:ro
+    networks:
+      dept_net:
+        ipv4_address: 10.45.100.31
+
+  # END CLIENTS
+  lab-servers:
+    build:
+      context: .
+      dockerfile: Dockerfile.lab
+    command: ["--role", "server", "--route-cidr", "10.45.100.0/24", "--route-gw", "10.45.200.254"]
+    cap_add:
+      - NET_ADMIN
+    depends_on:
+      - core-router
+    volumes:
+      - ./lab-profile.json:/opt/netgraph/lab-profile.json:ro
+      - ./lab_agent.py:/opt/netgraph/lab_agent.py:ro
+    networks:
+      srv_net:
+        ipv4_address: 10.45.200.31
+
+networks:
+  dept_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.45.100.0/24
+  srv_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.45.200.0/24
+
+volumes:
+  qos_state:
+    name: netgraph_qos_34e7355346
+  jenkins_home:
+    name: netgraph-jenkins_jenkins_home
+    external: true
+  mysql_data:
+    name: netgraph_mysql_data
+    external: true
+  glpi_data:
+    name: netgraph_glpi_data
+    external: true

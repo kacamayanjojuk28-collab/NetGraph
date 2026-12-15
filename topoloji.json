@@ -1,0 +1,259 @@
+{
+  "devices": [
+    [
+      "NG-R1",
+      0,
+      "2911",
+      540,
+      85
+    ],
+    [
+      "NG-SW",
+      1,
+      "2960-24TT",
+      540,
+      240
+    ],
+    [
+      "N4",
+      8,
+      "PC-PT",
+      100,
+      430
+    ],
+    [
+      "N35",
+      8,
+      "PC-PT",
+      276,
+      430
+    ],
+    [
+      "N50",
+      8,
+      "PC-PT",
+      452,
+      430
+    ],
+    [
+      "N31",
+      9,
+      "Server-PT",
+      628,
+      430
+    ],
+    [
+      "N32",
+      9,
+      "Server-PT",
+      804,
+      430
+    ],
+    [
+      "N33",
+      9,
+      "Server-PT",
+      980,
+      430
+    ]
+  ],
+  "links": [
+    [
+      "NG-R1",
+      "GigabitEthernet0/0",
+      "NG-SW",
+      "GigabitEthernet0/1"
+    ],
+    [
+      "N4",
+      "FastEthernet0",
+      "NG-SW",
+      "FastEthernet0/1"
+    ],
+    [
+      "N35",
+      "FastEthernet0",
+      "NG-SW",
+      "FastEthernet0/2"
+    ],
+    [
+      "N50",
+      "FastEthernet0",
+      "NG-SW",
+      "FastEthernet0/3"
+    ],
+    [
+      "N31",
+      "FastEthernet0",
+      "NG-SW",
+      "FastEthernet0/4"
+    ],
+    [
+      "N32",
+      "FastEthernet0",
+      "NG-SW",
+      "FastEthernet0/5"
+    ],
+    [
+      "N33",
+      "FastEthernet0",
+      "NG-SW",
+      "FastEthernet0/6"
+    ]
+  ],
+  "hosts": {
+    "N4": {
+      "ip": "10.45.10.4",
+      "gw": "10.45.10.1",
+      "vlan": 10,
+      "role": "Idari"
+    },
+    "N35": {
+      "ip": "10.45.20.35",
+      "gw": "10.45.20.1",
+      "vlan": 20,
+      "role": "Tesis"
+    },
+    "N50": {
+      "ip": "10.45.30.50",
+      "gw": "10.45.30.1",
+      "vlan": 30,
+      "role": "Uretim"
+    },
+    "N31": {
+      "ip": "10.45.40.31",
+      "gw": "10.45.40.1",
+      "vlan": 40,
+      "role": "ERP"
+    },
+    "N32": {
+      "ip": "10.45.40.32",
+      "gw": "10.45.40.1",
+      "vlan": 40,
+      "role": "Kayit"
+    },
+    "N33": {
+      "ip": "10.45.50.33",
+      "gw": "10.45.50.1",
+      "vlan": 50,
+      "role": "Veri"
+    }
+  },
+  "router": [
+    "enable",
+    "configure terminal",
+    "hostname NG-R1",
+    "interface GigabitEthernet0/0",
+    "no shutdown",
+    "exit",
+    "interface GigabitEthernet0/0.10",
+    "encapsulation dot1Q 10",
+    "ip address 10.45.10.1 255.255.255.0",
+    "exit",
+    "ip access-list extended NG10",
+    "deny tcp host 10.45.10.4 host 10.45.50.33 eq 5432",
+    "permit ip any any",
+    "exit",
+    "interface GigabitEthernet0/0.10",
+    "ip access-group NG10 in",
+    "exit",
+    "interface GigabitEthernet0/0.20",
+    "encapsulation dot1Q 20",
+    "ip address 10.45.20.1 255.255.255.0",
+    "exit",
+    "ip access-list extended NG20",
+    "deny tcp host 10.45.20.35 host 10.45.40.31 eq 443",
+    "permit ip any any",
+    "exit",
+    "interface GigabitEthernet0/0.20",
+    "ip access-group NG20 in",
+    "exit",
+    "interface GigabitEthernet0/0.30",
+    "encapsulation dot1Q 30",
+    "ip address 10.45.30.1 255.255.255.0",
+    "exit",
+    "ip access-list extended NG30",
+    "deny tcp host 10.45.30.50 host 10.45.50.33 eq 5432",
+    "permit ip any any",
+    "exit",
+    "interface GigabitEthernet0/0.30",
+    "ip access-group NG30 in",
+    "exit",
+    "interface GigabitEthernet0/0.40",
+    "encapsulation dot1Q 40",
+    "ip address 10.45.40.1 255.255.255.0",
+    "exit",
+    "interface GigabitEthernet0/0.50",
+    "encapsulation dot1Q 50",
+    "ip address 10.45.50.1 255.255.255.0",
+    "exit",
+    "end"
+  ],
+  "sw": [
+    "enable",
+    "configure terminal",
+    "hostname NG-SW",
+    "vlan 10",
+    "exit",
+    "vlan 20",
+    "exit",
+    "vlan 30",
+    "exit",
+    "vlan 40",
+    "exit",
+    "vlan 50",
+    "exit",
+    "interface GigabitEthernet0/1",
+    "switchport mode trunk",
+    "switchport trunk allowed vlan 10,20,30,40,50",
+    "exit",
+    "interface FastEthernet0/1",
+    "description N4",
+    "switchport mode access",
+    "switchport access vlan 10",
+    "exit",
+    "interface FastEthernet0/2",
+    "description N35",
+    "switchport mode access",
+    "switchport access vlan 20",
+    "exit",
+    "interface FastEthernet0/3",
+    "description N50",
+    "switchport mode access",
+    "switchport access vlan 30",
+    "exit",
+    "interface FastEthernet0/4",
+    "description N31",
+    "switchport mode access",
+    "switchport access vlan 40",
+    "exit",
+    "interface FastEthernet0/5",
+    "description N32",
+    "switchport mode access",
+    "switchport access vlan 40",
+    "exit",
+    "interface FastEthernet0/6",
+    "description N33",
+    "switchport mode access",
+    "switchport access vlan 50",
+    "exit",
+    "end"
+  ],
+  "rollback": [
+    "enable",
+    "configure terminal",
+    "interface GigabitEthernet0/0.10",
+    "no ip access-group NG10 in",
+    "exit",
+    "no ip access-list extended NG10",
+    "interface GigabitEthernet0/0.20",
+    "no ip access-group NG20 in",
+    "exit",
+    "no ip access-list extended NG20",
+    "interface GigabitEthernet0/0.30",
+    "no ip access-group NG30 in",
+    "exit",
+    "no ip access-list extended NG30",
+    "end"
+  ]
+}

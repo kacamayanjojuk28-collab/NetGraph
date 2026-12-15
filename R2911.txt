@@ -1,0 +1,48 @@
+enable
+configure terminal
+hostname NG-R1
+interface GigabitEthernet0/0
+no shutdown
+exit
+interface GigabitEthernet0/0.10
+encapsulation dot1Q 10
+ip address 10.45.10.1 255.255.255.0
+exit
+ip access-list extended NG10
+deny tcp host 10.45.10.4 host 10.45.50.33 eq 5432
+permit ip any any
+exit
+interface GigabitEthernet0/0.10
+ip access-group NG10 in
+exit
+interface GigabitEthernet0/0.20
+encapsulation dot1Q 20
+ip address 10.45.20.1 255.255.255.0
+exit
+ip access-list extended NG20
+deny tcp host 10.45.20.35 host 10.45.40.31 eq 443
+permit ip any any
+exit
+interface GigabitEthernet0/0.20
+ip access-group NG20 in
+exit
+interface GigabitEthernet0/0.30
+encapsulation dot1Q 30
+ip address 10.45.30.1 255.255.255.0
+exit
+ip access-list extended NG30
+deny tcp host 10.45.30.50 host 10.45.50.33 eq 5432
+permit ip any any
+exit
+interface GigabitEthernet0/0.30
+ip access-group NG30 in
+exit
+interface GigabitEthernet0/0.40
+encapsulation dot1Q 40
+ip address 10.45.40.1 255.255.255.0
+exit
+interface GigabitEthernet0/0.50
+encapsulation dot1Q 50
+ip address 10.45.50.1 255.255.255.0
+exit
+end

@@ -1,0 +1,9 @@
+﻿Kaynak;Hedef;Protokol;Beklenen;Önce;Sonra;Kanıt
+N4;N31;TCP/443;izin;—;Sayfa açıldı;ng10 permit 5
+N50;N31;TCP/443;izin;—;Sayfa açıldı;ng30 permit 6
+N35;N32;TCP/443;izin;Sayfa açıldı;Sayfa açıldı;ng20 permit 6
+N31;N33;TCP/5432;izin;—;—;Sınanmadı
+N4;N33;TCP/5432;ret;—;Engel;ng10 deny 12
+N50;N33;TCP/5432;ret;—;Engel;ng30 deny 12
+N35;N31;TCP/443;ret;Sayfa açıldı;Engel;ng20 deny 12
+N50;N32;TCP/443;belirsiz;—;—;Sınanmadı

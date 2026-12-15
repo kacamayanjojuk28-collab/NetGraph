@@ -1,0 +1,1241 @@
+{
+  "nodes": [
+    {
+      "node_id": 0,
+      "name": "N0",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 1,
+      "name": "N1",
+      "node_type": "cloud"
+    },
+    {
+      "node_id": 2,
+      "name": "CORE",
+      "node_type": "ethernet_switch"
+    },
+    {
+      "node_id": 3,
+      "name": "SW-ID",
+      "node_type": "ethernet_switch"
+    },
+    {
+      "node_id": 4,
+      "name": "N4",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 5,
+      "name": "N5",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 6,
+      "name": "N6",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 7,
+      "name": "N7",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 8,
+      "name": "N8",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 9,
+      "name": "N9",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 10,
+      "name": "N10",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 11,
+      "name": "N11",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 12,
+      "name": "N12",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 13,
+      "name": "N13",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 14,
+      "name": "N14",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 15,
+      "name": "N15",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 16,
+      "name": "N16",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 17,
+      "name": "N17",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 18,
+      "name": "N18",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 19,
+      "name": "N19",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 20,
+      "name": "N20",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 21,
+      "name": "N21",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 22,
+      "name": "N22",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 23,
+      "name": "N23",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 24,
+      "name": "N24",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 25,
+      "name": "N25",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 26,
+      "name": "N26",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 27,
+      "name": "N27",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 28,
+      "name": "N28",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 29,
+      "name": "N29",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 30,
+      "name": "N30",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 31,
+      "name": "N31",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 32,
+      "name": "N32",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 33,
+      "name": "N33",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 34,
+      "name": "SW-POE",
+      "node_type": "ethernet_switch"
+    },
+    {
+      "node_id": 35,
+      "name": "N35",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 36,
+      "name": "N36",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 37,
+      "name": "N37",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 38,
+      "name": "N38",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 39,
+      "name": "N39",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 40,
+      "name": "N40",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 41,
+      "name": "N41",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 42,
+      "name": "N42",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 43,
+      "name": "N43",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 44,
+      "name": "N44",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 45,
+      "name": "N45",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 46,
+      "name": "N46",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 47,
+      "name": "DIST-A",
+      "node_type": "ethernet_switch"
+    },
+    {
+      "node_id": 48,
+      "name": "N48",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 49,
+      "name": "SW-M1",
+      "node_type": "ethernet_switch"
+    },
+    {
+      "node_id": 50,
+      "name": "N50",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 51,
+      "name": "N51",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 52,
+      "name": "N52",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 53,
+      "name": "SW-M2",
+      "node_type": "ethernet_switch"
+    },
+    {
+      "node_id": 54,
+      "name": "N54",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 55,
+      "name": "N55",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 56,
+      "name": "N56",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 57,
+      "name": "SW-M3",
+      "node_type": "ethernet_switch"
+    },
+    {
+      "node_id": 58,
+      "name": "N58",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 59,
+      "name": "N59",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 60,
+      "name": "N60",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 61,
+      "name": "SW-M4",
+      "node_type": "ethernet_switch"
+    },
+    {
+      "node_id": 62,
+      "name": "N62",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 63,
+      "name": "N63",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 64,
+      "name": "N64",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 65,
+      "name": "DIST-B",
+      "node_type": "ethernet_switch"
+    },
+    {
+      "node_id": 66,
+      "name": "N66",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 67,
+      "name": "SW-M5",
+      "node_type": "ethernet_switch"
+    },
+    {
+      "node_id": 68,
+      "name": "N68",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 69,
+      "name": "N69",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 70,
+      "name": "N70",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 71,
+      "name": "SW-M6",
+      "node_type": "ethernet_switch"
+    },
+    {
+      "node_id": 72,
+      "name": "N72",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 73,
+      "name": "N73",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 74,
+      "name": "N74",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 75,
+      "name": "SW-M7",
+      "node_type": "ethernet_switch"
+    },
+    {
+      "node_id": 76,
+      "name": "N76",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 77,
+      "name": "N77",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 78,
+      "name": "N78",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 79,
+      "name": "SW-M8",
+      "node_type": "ethernet_switch"
+    },
+    {
+      "node_id": 80,
+      "name": "N80",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 81,
+      "name": "N81",
+      "node_type": "vpcs"
+    },
+    {
+      "node_id": 82,
+      "name": "N82",
+      "node_type": "vpcs"
+    }
+  ],
+  "links": [
+    {
+      "nodes": [
+        {
+          "node_id": 0
+        },
+        {
+          "node_id": 1
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 1
+        },
+        {
+          "node_id": 2
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 2
+        },
+        {
+          "node_id": 3
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 3
+        },
+        {
+          "node_id": 4
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 3
+        },
+        {
+          "node_id": 5
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 3
+        },
+        {
+          "node_id": 6
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 3
+        },
+        {
+          "node_id": 7
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 3
+        },
+        {
+          "node_id": 8
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 3
+        },
+        {
+          "node_id": 9
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 3
+        },
+        {
+          "node_id": 10
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 3
+        },
+        {
+          "node_id": 11
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 3
+        },
+        {
+          "node_id": 12
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 3
+        },
+        {
+          "node_id": 13
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 3
+        },
+        {
+          "node_id": 14
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 3
+        },
+        {
+          "node_id": 15
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 3
+        },
+        {
+          "node_id": 16
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 3
+        },
+        {
+          "node_id": 17
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 3
+        },
+        {
+          "node_id": 18
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 3
+        },
+        {
+          "node_id": 19
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 3
+        },
+        {
+          "node_id": 20
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 3
+        },
+        {
+          "node_id": 21
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 3
+        },
+        {
+          "node_id": 22
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 3
+        },
+        {
+          "node_id": 23
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 3
+        },
+        {
+          "node_id": 24
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 3
+        },
+        {
+          "node_id": 25
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 3
+        },
+        {
+          "node_id": 26
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 3
+        },
+        {
+          "node_id": 27
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 3
+        },
+        {
+          "node_id": 28
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 3
+        },
+        {
+          "node_id": 29
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 3
+        },
+        {
+          "node_id": 30
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 2
+        },
+        {
+          "node_id": 31
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 2
+        },
+        {
+          "node_id": 32
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 2
+        },
+        {
+          "node_id": 33
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 2
+        },
+        {
+          "node_id": 34
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 34
+        },
+        {
+          "node_id": 35
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 34
+        },
+        {
+          "node_id": 36
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 34
+        },
+        {
+          "node_id": 37
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 34
+        },
+        {
+          "node_id": 38
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 34
+        },
+        {
+          "node_id": 39
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 34
+        },
+        {
+          "node_id": 40
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 34
+        },
+        {
+          "node_id": 41
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 34
+        },
+        {
+          "node_id": 42
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 34
+        },
+        {
+          "node_id": 43
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 34
+        },
+        {
+          "node_id": 44
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 34
+        },
+        {
+          "node_id": 45
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 34
+        },
+        {
+          "node_id": 46
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 2
+        },
+        {
+          "node_id": 47
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 47
+        },
+        {
+          "node_id": 48
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 47
+        },
+        {
+          "node_id": 49
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 49
+        },
+        {
+          "node_id": 50
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 49
+        },
+        {
+          "node_id": 51
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 49
+        },
+        {
+          "node_id": 52
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 47
+        },
+        {
+          "node_id": 53
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 53
+        },
+        {
+          "node_id": 54
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 53
+        },
+        {
+          "node_id": 55
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 53
+        },
+        {
+          "node_id": 56
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 47
+        },
+        {
+          "node_id": 57
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 57
+        },
+        {
+          "node_id": 58
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 57
+        },
+        {
+          "node_id": 59
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 57
+        },
+        {
+          "node_id": 60
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 47
+        },
+        {
+          "node_id": 61
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 61
+        },
+        {
+          "node_id": 62
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 61
+        },
+        {
+          "node_id": 63
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 61
+        },
+        {
+          "node_id": 64
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 2
+        },
+        {
+          "node_id": 65
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 65
+        },
+        {
+          "node_id": 66
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 65
+        },
+        {
+          "node_id": 67
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 67
+        },
+        {
+          "node_id": 68
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 67
+        },
+        {
+          "node_id": 69
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 67
+        },
+        {
+          "node_id": 70
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 65
+        },
+        {
+          "node_id": 71
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 71
+        },
+        {
+          "node_id": 72
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 71
+        },
+        {
+          "node_id": 73
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 71
+        },
+        {
+          "node_id": 74
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 65
+        },
+        {
+          "node_id": 75
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 75
+        },
+        {
+          "node_id": 76
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 75
+        },
+        {
+          "node_id": 77
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 75
+        },
+        {
+          "node_id": 78
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 65
+        },
+        {
+          "node_id": 79
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 79
+        },
+        {
+          "node_id": 80
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 79
+        },
+        {
+          "node_id": 81
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "node_id": 79
+        },
+        {
+          "node_id": 82
+        }
+      ]
+    }
+  ]
+}

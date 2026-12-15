@@ -1,0 +1,15 @@
+enable
+configure terminal
+interface GigabitEthernet0/0.10
+no ip access-group NG10 in
+exit
+no ip access-list extended NG10
+interface GigabitEthernet0/0.20
+no ip access-group NG20 in
+exit
+no ip access-list extended NG20
+interface GigabitEthernet0/0.30
+no ip access-group NG30 in
+exit
+no ip access-list extended NG30
+end

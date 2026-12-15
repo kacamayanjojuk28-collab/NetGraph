@@ -1,0 +1,9 @@
+kaynak,hedef,protokol,gerekli,once,sonra,sahip,gerekce
+N4,N31,TCP/443,1,izin,izin,İdari işler,ERP ekranı
+N50,N31,TCP/443,1,izin,izin,Üretim,İş emri okuma
+N35,N32,TCP/443,1,izin,izin,Tesis,Kayıt aktarımı
+N31,N33,TCP/5432,1,izin,izin,BT,ERP veritabanı
+N4,N33,TCP/5432,0,izin,ret,BT,Uygulama üzerinden erişim yeterli
+N50,N33,TCP/5432,0,izin,ret,BT,Doğrudan veritabanı gerekmiyor
+N35,N31,TCP/443,0,izin,ret,Tesis,Kamera ERP kullanmaz
+N50,N32,TCP/443,0,belirsiz,belirsiz,Tesis,Saha kaydı eksik

@@ -1,0 +1,55 @@
+{
+  "endpoints": {
+    "İdari": [
+      "N4",
+      "N31"
+    ],
+    "Tesis": [
+      "N35",
+      "N32"
+    ],
+    "Üretim": [
+      "N50",
+      "N31"
+    ],
+    "BT": [
+      "N31",
+      "N33"
+    ]
+  },
+  "graph_sha256": "34e73553462e438401618facdaafb927fc1152c48831418dcb532c966718fa46",
+  "flows": {
+    "İdari": {
+      "classid": "1:11",
+      "parent": "1:10",
+      "client_ip": "10.45.100.4",
+      "client_url": "http://10.45.100.4:18091",
+      "target": "10.45.200.31",
+      "port": 5201
+    },
+    "Tesis": {
+      "classid": "1:12",
+      "parent": "1:1",
+      "client_ip": "10.45.100.35",
+      "client_url": "http://10.45.100.35:18091",
+      "target": "10.45.200.31",
+      "port": 5202
+    },
+    "Üretim": {
+      "classid": "1:13",
+      "parent": "1:10",
+      "client_ip": "10.45.100.50",
+      "client_url": "http://10.45.100.50:18091",
+      "target": "10.45.200.31",
+      "port": 5204
+    },
+    "BT": {
+      "classid": "1:14",
+      "parent": "1:10",
+      "client_ip": "10.45.100.31",
+      "client_url": "http://10.45.100.31:18091",
+      "target": "10.45.200.31",
+      "port": 5203
+    }
+  }
+}
