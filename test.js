@@ -6,7 +6,7 @@ let p=build(pt,LAB);
 assert.equal(Object.keys(devices).length,8);assert.equal(links.length,7);
 assert.equal(new Set(ips).size,6);assert.equal(new Set(gw).size,5);
 assert.throws(()=>build(pt,LAB),/empty/);
-assert.equal(p.router.filter(x=>x.startsWith("deny ")).length,3);
+assert.equal(p.router.filter(x=>x.startsWith("deny ")).length,4);
 for(const patch of [{id:"N4"},{port:1},{ip:1},{ip:4,vlan:10},{port:25}]){
  let l=structuredClone(LAB);l.hosts[1]={...l.hosts[1],...patch};assert.throws(()=>plan(l));
 }

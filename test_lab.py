@@ -15,8 +15,8 @@ class Lab(unittest.TestCase):
  def test_derived(self):
     for r in self.rows:r['sonra']='ret'
     rows=policy(self.rows,self.names)
-    self.assertEqual(counts(rows,'once'),[0,3,1])
-    self.assertEqual(counts(rows,'sonra'),[0,0,1])
+    self.assertEqual(counts(rows,'once'),[0,4,0])
+    self.assertEqual(counts(rows,'sonra'),[0,0,0])
  def test_repair(self):
     self.rows[0]['once']='ret'
     self.assertEqual(counts(policy(self.rows,self.names),'sonra')[0],0)

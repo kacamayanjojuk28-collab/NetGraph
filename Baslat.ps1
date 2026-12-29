@@ -19,7 +19,25 @@ function Protect-SecretPath([string]$Path) {
     if ($LASTEXITCODE -ne 0) { throw 'Cannot protect secret path.' }
 }
 
+function Start-DockerIfNeeded {
+    # cmd /c: Windows PowerShell 5.1 treats redirected native stderr as a terminating error.
+    cmd /c "docker info >nul 2>&1"
+    if ($LASTEXITCODE -eq 0) { return }
+    $exe = Join-Path $env:ProgramFiles 'Docker\Docker\Docker Desktop.exe'
+    if (-not (Test-Path -LiteralPath $exe)) { throw 'Docker Desktop is not running and was not found. Install or start it, or use: Baslat.bat -SkipDocker' }
+    Write-Host 'Docker Desktop is not running. Starting it...'
+    Start-Process -FilePath $exe
+    $deadline = (Get-Date).AddMinutes(4)
+    while ((Get-Date) -lt $deadline) {
+        Start-Sleep -Seconds 3
+        cmd /c "docker info >nul 2>&1"
+        if ($LASTEXITCODE -eq 0) { Write-Host 'Docker is ready.'; return }
+    }
+    throw 'Docker Desktop did not become ready within 4 minutes. Open Docker Desktop and check for errors.'
+}
+
 if (-not ($SkipJenkins -or $SkipDocker)) {
+    Start-DockerIfNeeded
     $secDir = Join-Path $PSScriptRoot '.secrets'
     New-Item -ItemType Directory -Path $secDir -Force | Out-Null
     Protect-SecretPath $secDir

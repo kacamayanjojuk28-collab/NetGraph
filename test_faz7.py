@@ -108,6 +108,11 @@ class Safety(unittest.TestCase):
         # Unit fixtures only. These numbers are never shipped as lab measurements.
         def fixture(rate):
             return dict(mbps=rate,bytes=0,seconds=0)
+        # Fixed starting rates: the result must not depend on values edited in the panel.
+        config=bant.read('bant.json')
+        for row in config['profiles'].values():
+            row[2:]=[6,8]
+        bant.save('bant.json',config)
         with patch.object(bant,'probe',side_effect=fixture):
             for name,expected in zip(app.SCENARIOS,['NORMAL','COMMIT','ROLLBACK_VERIFIED','CAPACITY','ROLLBACK_VERIFIED']):
                 Path('lab-rate.json').unlink(missing_ok=True)

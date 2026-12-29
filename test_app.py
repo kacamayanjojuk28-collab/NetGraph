@@ -191,6 +191,38 @@ class ControlAppTests(unittest.TestCase):
             self.assertEqual(len(bant.read('history.json')), 1)
             self.assertEqual(bant.read('result.json')['build'], '12')
 
+    def test_failed_jenkins_build_reports_acl_reason_and_keeps_last_result(self):
+        failed = {
+            'build': '32', 'config': 'R2911.txt', 'scenario': 'low', 'result': 'INCOMPLETE',
+            'source': bant.driver.source, 'driver': bant.driver.name,
+            'events': [['MEASURE', 'ERROR', 'ValueError', 'ACL'], ['RECOVER', 'OK']],
+            'acl': {'tests': '8', 'failures': '1', 'skipped': '0'},
+            'acl_cases': [{'name': 'N4 -> N31 TCP/443', 'status': 'failed', 'detail': 'expected=ret, observed=izin'}],
+        }
+        class FakeJenkins:
+            def __init__(self, kind): pass
+            def get(self, path, form=None, headers=None):
+                if path == '/crumbIssuer/api/json':
+                    return {'crumbRequestField': 'Jenkins-Crumb', 'crumb': 'abc'}
+                if path.endswith('/buildWithParameters'):
+                    return 'http://127.0.0.1:18082/queue/item/42/'
+                if path == '/queue/item/42/api/json':
+                    return {'executable': {'number': 32}}
+                if '/32/api/json' in path:
+                    return {'building': False, 'result': 'FAILURE', 'number': 32}
+                if path.endswith('/artifact/result.json'):
+                    return dict(failed)
+                raise AssertionError(path)
+
+        bant.save('result.json', {'build': '29'})
+        app.gate.acquire(False)
+        with patch.object(app, 'Client', FakeJenkins), patch.object(app.time, 'sleep'), patch.object(app, 'health', return_value={}):
+            app.worker('jenkins', 'low', 'R2911.txt')
+        self.assertEqual(app.status['stage'], 'ERROR')
+        self.assertIn('N4 -> N31', app.status['error'])
+        self.assertEqual(app.status['failure']['step'], 'MEASURE')
+        self.assertEqual(bant.read('result.json')['build'], '29')
+
     def test_contend_endpoint_and_lock(self):
         class FakeResp:
             def __enter__(self): return self
@@ -267,6 +299,55 @@ class ControlAppTests(unittest.TestCase):
             self.assertTrue(g['ok'])
             self.assertTrue(g['matchesBaseline'])
             self.assertEqual(g['live']['nodes'], 83)
+
+
+    def test_gns3_import_stages_changes_and_can_be_discarded(self):
+        base = bant.read('baseline.json')
+        extra = {'node_id': 999, 'name': 'YENI-PC', 'node_type': 'vpcs', 'console': 5000}
+        live = {'nodes': list(base['nodes']), 'links': list(base['links'])}
+        projects = [{'project_id': 'p0', 'name': 'Kapali', 'status': 'closed'}, {'project_id': 'p1', 'name': 'Fabrika', 'status': 'opened'}]
+        class FakeGns3:
+            def __init__(self, kind): pass
+            def get(self, path, **k):
+                if path == '/v2/projects': return projects
+                self_path = path.split('/')
+                assert self_path[3] == 'p1', path
+                return live[self_path[4]]
+        def load(**k):
+            code, _, raw = self.req('POST', '/api/topology/import', dict(source='gns3', **k))
+            return code, json.loads(raw)
+        with patch.object(app, 'Client', FakeGns3):
+            code, d = load()
+            self.assertEqual((code, d['unchanged']), (200, True))
+            self.assertFalse(Path('topology.draft.json').exists())
+            code, d = load(projectId='p0')
+            self.assertEqual(code, 400)
+            self.assertIn('Fabrika', d['error'])
+            live['nodes'].append(extra)
+            code, d = load()
+            self.assertEqual(code, 400)
+            self.assertIn('YENI-PC', d['error'])
+            live['links'].append({'nodes': [{'node_id': 999, 'port_number': 0}, {'node_id': 2, 'port_number': 9}]})
+            code, d = load()
+            self.assertEqual(code, 200)
+            self.assertEqual((d['gns3']['added'], d['gns3']['linksAdded'], d['stats']['nodes']), (['YENI-PC'], 1, 84))
+            self.assertEqual(set(bant.read('topology.draft.json')['nodes'][-1]), {'node_id', 'name', 'node_type'})
+            self.assertEqual(len(bant.read('baseline.json')['nodes']), 83)
+            code, _, raw = self.req('POST', '/api/topology/discard', {})
+            self.assertEqual((code, json.loads(raw)['stats']['nodes']), (200, 83))
+            self.assertFalse(Path('topology.draft.json').exists())
+            load()
+            code, _, _ = self.req('POST', '/api/config', bant.read('bant.json'))
+            self.assertEqual((code, len(bant.read('baseline.json')['nodes'])), (200, 84))
+
+    def test_gns3_import_reports_offline_server(self):
+        class Down:
+            def __init__(self, kind): pass
+            def get(self, *a, **k): raise urllib.error.URLError('refused')
+        with patch.object(app, 'Client', Down):
+            code, _, raw = self.req('POST', '/api/topology/import', {'source': 'gns3'})
+        self.assertEqual(code, 503)
+        self.assertIn('GNS3', json.loads(raw)['error'])
 
 
 if __name__ == '__main__':

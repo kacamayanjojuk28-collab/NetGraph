@@ -11,7 +11,7 @@ var LAB = {
     {id:"N33",role:"Veri",vlan:50,ip:33,port:6,server:true}
   ],
   // Only explicitly denied business flows are changed. Preserve other traffic.
-  deny:[["N4","N33",5432],["N50","N33",5432],["N35","N31",443]]
+  deny:[["N4","N33",5432],["N50","N33",5432],["N35","N31",443],["N50","N32",443]]
 };
 function valid(n,max){return typeof n==="number" && n>0 && n<=max && n===Math.floor(n);}
 function plan(lab){

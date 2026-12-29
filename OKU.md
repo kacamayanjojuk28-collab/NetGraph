@@ -24,6 +24,14 @@ JSON topolojisini yükleyin. Grafik önce taslaktır. Geçerli kaynak ve hedefle
 
 Yeni profili önce loopback ile sınayın. Hazır Docker ağı özgün laboratuvara aittir. Farklı graf için python lab_profile.py ayrı lab-export dizininde Compose ve uç haritası üretir. Bu işlem Docker başlatmaz. Tek ortak HTB grubu, bir sunucu, 1–32 temsilci akış ve ayrılmış Docker alt ağları desteklenir. Birden çok farklı ortak grup kasıtlı olarak reddedilir. Portları ve volume'ları önceki kurulumla paylaşan ikinci ortamı eşzamanlı başlatmayın. Üretilen ortamda politika.csv, topoloji.json ve Cisco ACL dosyaları eski örnekten kalır. Şirket politikalarına göre değiştirilip ayrıca doğrulanmalıdır. Graf içe aktarmak fiziksel VLAN veya güvenlik kuralı oluşturmaz.
 
+## GNS3'ten topoloji alma
+
+1. GNS3'te projeyi açın. Cihazların çalışıyor olması gerekmez, projenin açık olması yeterlidir.
+2. Panelde Entegrasyonlar bölümünde "GNS3'ten İçe Aktar" düğmesine basın. Proje ID kutusu boşsa açık olan ilk proje alınır.
+3. Ağ değişmişse taslak olarak gelir ve eklenen, çıkan cihazlar yazılır. Departmanları kaydedince geçerli olur. "Taslaktan Vazgeç" önceki ağa döndürür.
+
+Kablosu takılı olmayan cihaz varsa aktarma yapılmaz ve cihazın adı yazılır. Yalnızca cihaz adları, türleri ve bağlantılar alınır. IP, VLAN ve ACL ayarları GNS3'ten okunmaz.
+
 ## Cisco
 
 Cisco dry-run yalnızca örnek IOS komutları ve loopback kullanır. Fiziksel cihazlara otomatik yazım kapalıdır. Gerçek sayaç okumak için sistem OpenSSH istemcisinde daha önce doğrulanmış host anahtarı, SSH agent ve salt okunur kullanıcı gereklidir. NETGRAPH_CISCO_HOST ve NETGRAPH_CISCO_USER değişkenlerini ayarlayın. cisco.local.json dosyasında bant.json ile aynı departman anahtarlarına farklı IOS arayüz isimleri verin. python cisco_read.py komutu show interfaces çıktısından çıkış bayt farkını hesaplar. Desteklenmeyen çıktı veya sayaç sıfırlaması hata verir. Pasif trafik talep yetersizliğini kanıtlamadığından otomatik QoS kararına beslenmez. Canlı SSH cihazı, SNMP ve fiziksel konfigürasyon geri dönüşü bu teslimde doğrulanmadı.
@@ -42,7 +50,7 @@ NETGRAPH_RUN_LIVE=1 yalnızca izole Docker laboratuvarında kullanılmalıdır. 
 
 Bu kurulum üzerinde 9 konteynerli Docker yığını (`db`, `glpi`, `jenkins`, `core-router`, 4 departman istemcisi, `lab-servers`) canlı olarak doğrulandı:
 
-- **Test Paketleri:** `71/71` Python testi (`NETGRAPH_RUN_LIVE=1`, 0 atlanan, 0 hata) + `3/3` JavaScript testi (`test.js`, `test_panel.js`, `test_band.js`) geçti.
+- **Test Paketleri:** `76/76` Python testi (`NETGRAPH_RUN_LIVE=1`, 0 atlanan, 0 hata) + `3/3` JavaScript testi (`test.js`, `test_panel.js`, `test_band.js`) geçti.
 - **Token İzolasyonu:** `core-router` `/rates` uç noktası anahtarsız ve `probe.token` ile `HTTP 401`, yalnızca `lab.token` ile `HTTP 200` döndü.
 - **Canlı Jenkins `low` → `COMMIT`:** `Üretim` gerçek `iperf3` akışı `1.91 → 6.32 Mbps` düzeyine çıkarıldı (`HTB` pencere kullanımı: havuz `%19.06`, `CORE/N31` `%21.41`).
 - **Router Yeniden Başlatma Kalıcılığı:** `docker compose restart core-router` sonrasında kalıcı `netgraph_qos_34e7355346` volume'u üzerinden `Üretim: 6.6 Mbps` profili kayıpsız geri yüklendi.

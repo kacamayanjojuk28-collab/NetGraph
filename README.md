@@ -34,7 +34,7 @@ Docker olmadan yerel loopback prototipi için:
 
 | Kontrol | Sonuç | Kanıt |
 |---|---|---|
-| Python Test Paketi (`NETGRAPH_RUN_LIVE=1`) | ✅ 71/71 | 0 atlanan, 0 hata (canlı HTB doygunluk + güvenlik testleri dahil) |
+| Python Test Paketi (`NETGRAPH_RUN_LIVE=1`) | ✅ 76/76 | 0 atlanan, 0 hata (canlı HTB doygunluk + güvenlik testleri dahil) |
 | JavaScript Test Paketi | ✅ 3/3 | `test.js`, `test_panel.js`, `test_band.js` |
 | Canlı Jenkins `low` → `COMMIT` | ✅ Geçti | `Üretim`: `1.91 → 6.32 Mbps` (`6.6 Mbps` HTB ceil) |
 | Router Reboot Kalıcılığı | ✅ Geçti | `docker compose restart core-router` sonrası `6.6 Mbps` korundu |

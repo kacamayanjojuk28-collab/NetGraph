@@ -17,5 +17,5 @@ class Match(unittest.TestCase):
     with self.assertRaises(ValueError):parse(self.t.replace(' in\n',' out\n'))
  def test_rollback(self):
     self.assertEqual(parse((ROOT/'GeriAl.txt').read_text(),parse(self.t)),({},{}))
- def test_unresolved(self):
-    self.assertEqual(self.run_case(self.t,'N50','N32',443),'izin')
+ def test_resolved_flow_denied(self):
+    self.assertEqual(self.run_case(self.t,'N50','N32',443),'ret')

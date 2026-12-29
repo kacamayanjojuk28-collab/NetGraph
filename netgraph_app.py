@@ -500,6 +500,45 @@ def sync_gns3(project_id=''):
     )
 
 
+class Gns3ImportError(ValueError):
+    """Message is safe to show in the panel."""
+
+
+def fetch_gns3_graph(project_id=''):
+    """Read the opened GNS3 project and keep only the fields NetGraph uses."""
+    client = Client('GNS3')
+    projects = client.get('/v2/projects', timeout=3)
+    opened = [p for p in projects if p.get('status') == 'opened']
+    target = next((p for p in opened if p.get('project_id') == project_id), None) if project_id else next(iter(opened), None)
+    if target is None:
+        names = ', '.join(str(p.get('name')) for p in opened[:3])
+        raise Gns3ImportError('Kayıtlı proje GNS3\'te açık değil.' + (f' Açık olan: {names}. Onu almak için Proje ID kutusunu boşaltın.' if names else ' GNS3\'te projeyi açıp tekrar deneyin.'))
+    pid = target['project_id']
+    nodes = client.get(f'/v2/projects/{pid}/nodes', timeout=5)
+    links = client.get(f'/v2/projects/{pid}/links', timeout=5)
+    graph = {'nodes': [{k: n[k] for k in ('node_id', 'name', 'node_type')} for n in nodes],
+             'links': [{'nodes': [{'node_id': e['node_id']} for e in l['nodes']]} for l in links]}
+    linked = {e['node_id'] for l in graph['links'] for e in l['nodes']}
+    alone = [n['name'] for n in graph['nodes'] if n['node_id'] not in linked]
+    if alone:
+        raise Gns3ImportError('GNS3\'te kablosu takılı olmayan cihaz var: ' + ', '.join(alone[:5]))
+    return target.get('name'), graph
+
+
+def import_gns3(project_id=''):
+    project, graph = fetch_gns3_graph(project_id)
+    new_names, new_edges = _graph_signature(graph)
+    old_names, old_edges = _graph_signature(bant.read('baseline.json'))
+    change = dict(project=project,
+                  added=sorted(set(new_names) - set(old_names)), removed=sorted(set(old_names) - set(new_names)),
+                  linksAdded=len(set(new_edges) - set(old_edges)), linksRemoved=len(set(old_edges) - set(new_edges)))
+    if (new_names, new_edges) == (old_names, old_edges):
+        # Nothing to stage; a leftover draft would only block runs.
+        Path('topology.draft.json').unlink(missing_ok=True)
+        return dict(topology_payload(), draft=False, unchanged=True, gns3=change)
+    return dict(import_topology(graph), unchanged=False, gns3=change)
+
+
 def progress(stage, **kwargs):
     status.update(stage=stage, **kwargs)
 
@@ -569,6 +608,11 @@ def remote(scenario, config, driver_kind='loopback'):
         if (str(result.get('build')) != str(number) or result['config'] != config
                 or result['scenario'] != scenario or result.get('source') not in bant.VALID_SOURCES
                 or result.get('driver') != expected_drv or result['source'] != bant.make_driver(driver_kind).source or build['result'] not in ('SUCCESS','UNSTABLE')):
+            if (build['result'] == 'FAILURE' and str(result.get('build')) == str(number)
+                    and result.get('config') == config and result.get('scenario') == scenario):
+                details = failure_details(result)
+                progress('REPORT', failure=details)
+                raise JobFailed(failure_message(details))
             raise ValueError
         history = optional('history.json', [])
         if result.get('applied') or 'ROLLBACK' in result['result']:
@@ -581,10 +625,31 @@ def remote(scenario, config, driver_kind='loopback'):
     raise TimeoutError
 
 
+class JobFailed(Exception):
+    """A build that ran and reported why it stopped."""
+
+
+def failure_details(result):
+    """Explain a failed Jenkins build without replacing the last verified result."""
+    events = result.get('events') or []
+    step = next((e[0] for e in events if len(e) > 1 and e[1] == 'ERROR'), None)
+    cases = result.get('acl_cases') or []
+    return dict(step=step, acl=result.get('acl'), acl_cases=cases)
+
+
+def failure_message(details):
+    bad = [c for c in details['acl_cases'] if c.get('status') == 'failed']
+    if bad:
+        return 'ACL ihlali: ' + '; '.join(f"{c.get('name')} ({c.get('detail')})" for c in bad)
+    return f"İş {details['step'] or 'bilinmeyen'} adımında durdu. Jenkins kaydını kontrol edin."
+
+
 def worker(mode, scenario, config, driver_kind='loopback'):
     try:
         result = (remote if mode == 'jenkins' else local)(scenario, config, driver_kind)
         progress('DONE', outcome=result['result'])
+    except JobFailed as e:
+        progress('ERROR', error=str(e))
     except Exception:
         progress('ERROR', error='İş tamamlanamadı. Bağlantıyı, yetkileri ve test sonucunu kontrol edin.')
     finally:
@@ -665,7 +730,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(401, {'error': 'Panel oturum belirteci gerekli.'})
         if not _rate_ok(self.client_address[0]):
             return self.send(429, {'error': 'Çok fazla istek. Biraz bekleyin.'})
-        if self.path not in ('/api/config', '/api/run', '/api/contend', '/api/integrations', '/api/glpi/sync', '/api/gns3/sync', '/api/topology/import'):
+        if self.path not in ('/api/config', '/api/run', '/api/contend', '/api/integrations', '/api/glpi/sync', '/api/gns3/sync', '/api/topology/import', '/api/topology/discard'):
             return self.send(404, {})
         try:
             self.connection.settimeout(5)
@@ -676,7 +741,7 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(length))
             if self.path == '/api/config':
                 validate(data,optional('topology.draft.json',None))
-            elif self.path in ('/api/contend', '/api/glpi/sync', '/api/gns3/sync', '/api/integrations', '/api/topology/import'):
+            elif self.path in ('/api/contend', '/api/glpi/sync', '/api/gns3/sync', '/api/integrations', '/api/topology/import', '/api/topology/discard'):
                 if type(data) != dict:
                     raise ValueError
             elif (type(data) != dict or not ({'mode', 'scenario', 'config'} <= set(data) <= {'mode', 'scenario', 'config', 'driver'}) or
@@ -686,7 +751,7 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, TypeError, RecursionError, OSError):
             return self.send(400, {'error': 'Geçersiz parametre veya yetersiz kapasite.'})
 
-        if status.get('running') and self.path in ('/api/config','/api/topology/import','/api/run','/api/contend','/api/integrations'):
+        if status.get('running') and self.path in ('/api/config','/api/topology/import','/api/topology/discard','/api/run','/api/contend','/api/integrations'):
             return self.send(409,{'error':'Bir iş çalışıyor.'})
         if optional('run.json',{}).get('pending') or Path('company.pending.json').exists():
             return self.send(409,{'error':'RECOVERY_REQUIRED'})
@@ -697,23 +762,25 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(409, {'error': 'Bir iş çalışıyor.'})
             try:
                 if data.get('source') == 'gns3':
-                    client = Client('GNS3')
-                    projects = client.get('/v2/projects', timeout=3)
-                    pid = str(data.get('projectId', '')).strip()
-                    target = next((p for p in projects if p.get('project_id') == pid), None) if pid else next((p for p in projects if p.get('status') == 'opened'), projects[0] if projects else None)
-                    if not target:
-                        return self.send(400, {'error': 'GNS3 açık proje bulunamadı.'})
-                    nodes = client.get(f"/v2/projects/{target['project_id']}/nodes", timeout=5)
-                    links = client.get(f"/v2/projects/{target['project_id']}/links", timeout=5)
-                    graph = {'nodes': nodes, 'links': links}
-                else:
-                    graph = data
-                payload = import_topology(graph)
-                return self.send(200, payload)
+                    return self.send(200, import_gns3(str(data.get('projectId', '')).strip()))
+                return self.send(200, import_topology(data))
+            except Gns3ImportError as exc:
+                return self.send(400, {'error': str(exc)})
+            except urllib.error.URLError:
+                return self.send(503, {'error': 'GNS3 sunucusuna ulaşılamadı. GNS3 programını açıp tekrar deneyin.'})
             except ValueError as exc:
                 return self.send(400, {'error': f'Topoloji geçersiz: {str(exc)[:100]}'})
             except Exception:
                 return self.send(503, {'error': 'Topoloji içe aktarılamadı.'})
+            finally:
+                gate.release()
+
+        if self.path == '/api/topology/discard':
+            if not gate.acquire(False):
+                return self.send(409, {'error': 'Bir iş çalışıyor.'})
+            try:
+                Path('topology.draft.json').unlink(missing_ok=True)
+                return self.send(200, dict(topology_payload(), draft=False))
             finally:
                 gate.release()
 

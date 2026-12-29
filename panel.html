@@ -15,12 +15,12 @@ code,pre,.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
 
 /* Top bar — flat, quiet, utilitarian */
 .bar{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
-.bar-in{max-width:1200px;margin:auto;padding:0 24px;height:54px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.bar-in{max-width:1200px;margin:auto;padding:0 24px;min-height:54px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 16px}
 .brand{display:flex;align-items:baseline;gap:10px}
 .brand strong{font-size:15px;font-weight:700;letter-spacing:-.2px}
 .brand span{font-size:12px;color:var(--muted)}
-.nav{display:flex;gap:20px;font-size:13px;color:var(--muted)}
-.nav a{padding:16px 0;border-bottom:2px solid transparent}
+.nav{order:9;width:100%;display:flex;gap:20px;font-size:13px;color:var(--muted)}
+.nav a{white-space:nowrap;padding:4px 0 8px;border-bottom:2px solid transparent}
 .nav a:hover{color:var(--ink);border-bottom-color:var(--ink)}
 .status-strip{display:flex;align-items:center;gap:14px;font-size:12px;color:var(--ink2);font-family:var(--mono)}
 .st{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
@@ -369,6 +369,8 @@ output{display:block;font-size:19px;font-weight:650;font-family:var(--mono);colo
     <div class="controls">
      <button type="button" id="glpiSyncBtn">GLPI Envanter Çek</button>
      <button type="button" id="gns3SyncBtn">GNS3 Topoloji Doğrula</button>
+     <button type="button" id="gns3ImportBtn">GNS3'ten İçe Aktar</button>
+     <button type="button" id="draftDropBtn" hidden>Taslaktan Vazgeç</button>
      <button type="button" id="intSaveBtn" class="primary">Kaydet &amp; Test Et</button>
     </div>
    </div>
@@ -490,6 +492,28 @@ function renderStepper(events,runningStage){
   node.className=cls;
  }
 }
+function showFailure(j,s){
+ const f=j.failure,old=s?.before?'Aşağıdaki ölçümler önceki çalıştırmaya ait ('+(s.build?'Jenkins #'+s.build:'yerel')+')':'Önceki ölçüm yok';
+ el('bwState').textContent='İşlem durduruldu';
+ el('kpiDecisionCard').className='metric err';
+ el('bwInfo').textContent=(j.build?'Jenkins #'+j.build:'Yerel kontrol')+' · '+(j.scenario||'')+' · '+old;
+ for(const id of ['kpiPoolCard','kpiSharedCard'])el(id).className='metric';
+ for(const id of ['kpiPoolSub','kpiSharedSub'])if(s?.before&&!el(id).textContent.startsWith('Önceki sonuç'))el(id).textContent='Önceki sonuç · '+el(id).textContent;
+ const a=f?.acl,bad=(f?.acl_cases||[]).filter(c=>c.status==='failed');
+ if(a){
+  const fail=Number(a.failures||0),skip=Number(a.skipped||0),tot=Number(a.tests||0)-skip;
+  el('kpiAcl').textContent=(tot-fail)+'/'+tot+(fail?' · '+fail+' ihlal':' Geçti');
+  el('kpiAclSub').textContent=bad.length?bad.map(c=>c.name+' ('+c.detail+')').join('; '):'hata '+fail+', bekleyen '+skip;
+  el('kpiAclCard').className='metric '+(fail?'err':'ok');
+  el('aclCasesTable').replaceChildren();
+  table('aclCasesTable',['Akış','Durum','Detay'],f.acl_cases.map(c=>[c.name,c.status==='passed'?'GEÇTİ':c.status==='failed'?'İHLAL':'BEKLEYEN',c.detail]));
+ }else{
+  el('kpiAcl').textContent='Doğrulanmadı';
+  el('kpiAclSub').textContent='Son iş tamamlanmadı; Jenkins kaydını kontrol edin';
+  el('kpiAclCard').className='metric err';
+ }
+ renderStepper(f?.step?[[f.step,'ERROR']]:[],null);
+}
 function showBandwidth(s){
  const validSources=['TCP loopback / application pacing','Docker iperf3 + Linux tc (HTB)','Cisco IOS SSH / SNMP (dry-run)','Cisco IOS SSH / SNMP (live)'];
  if(!s || !s.before || !validSources.includes(s.source))throw Error();
@@ -506,7 +530,7 @@ function showBandwidth(s){
  table('bwTable',['Birim','Min.','Tahsis','Denenen','Önce','Sonra','Geri alma','Son test'],rows);
  table('bwHistory',['Zaman (UTC)','İş','Senaryo','Karar'],s.history||[]);
  renderBars(s,rows);
- renderStepper(s.events,null);
+ renderStepper([...(s.events||[]),...(s.result&&!s.pending?[['REPORT','OK']]:[])],null);
  const stateLabel=({NORMAL:'Müdahale gerekmedi',CAPACITY:'Kapasite yetersiz · değişiklik yok',COMMIT:'İyileştirme korundu',ROLLBACK_VERIFIED:'Geri alma doğrulandı',ROLLBACK_FAILED:'Geri alma doğrulanamadı',INCOMPLETE:'İşlem tamamlanmadı',UNSAFE:'Güvenli plan üretilemedi',RECHECK:'Tekrar ölçüm gerekli'})[s.result]||s.result;
  el('bwState').textContent=stateLabel;
  const decCls=(s.result==='NORMAL'||s.result==='COMMIT')?'ok':(s.result==='CAPACITY'||s.result==='RECHECK'||s.result==='ROLLBACK_VERIFIED')?'warn':'err';
@@ -686,6 +710,7 @@ async function initLive(){
    draft=!!graph.draft;
    bwColors=new Map();
    loadTopologyData(graph);
+   if(el('draftDropBtn'))el('draftDropBtn').hidden=!draft;
    if(draft)el('topoSummary').textContent='Taslak topoloji · Birimleri düzenleyip kaydedin.';
  };
  try{await reloadGraph()}catch{el('modeBadge').textContent='Topoloji doğrulanamadı'}
@@ -773,10 +798,11 @@ async function initLive(){
    if(j.error)el('runMsg').textContent=j.error;
    else if(j.running)el('runMsg').textContent=(j.fallback?'Yerel fallback: ':'Çalışıyor: ')+(j.scenario||'')+' · '+(j.stage||'');
    else if(j.outcome)el('runMsg').textContent='Sonuç ('+(j.mode||'local')+(j.driver?' / '+j.driver:'')+') → '+j.outcome;
-   if(j.running)renderStepper(st.result?.events||[],j.stage);
    const editingCfg=el('cfgBox')?.contains?.(document.activeElement);
    if(st.config&&(!cfgLoaded||(!editingCfg&&JSON.stringify(st.config)!==JSON.stringify(cfgCache)))){cfgCache=st.config;renderConfig(st.config);cfgLoaded=true}
    if(!draft&&st.result?.before&&st.result.time!==lastTime){lastTime=st.result.time;showBandwidth(st.result)}
+   if(j.running)renderStepper([],j.stage);
+   else if(!draft&&j.stage==='ERROR')showFailure(j,st.result);
    if(j.running&&!timer)timer=setInterval(poll,800);
    else if(!j.running&&timer){clearInterval(timer);timer=null}
   }catch{
@@ -835,7 +861,7 @@ async function initLive(){
    const r=await fetch('/api/topology/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(graph)});
    const res=await r.json();
    if(!r.ok){el('topoSummary').textContent=res.error||'Topoloji yüklenemedi.';return}
-   draft=true;el('runBtn').disabled=true;loadTopologyData(res);
+   draft=true;el('runBtn').disabled=true;loadTopologyData(res);if(el('draftDropBtn'))el('draftDropBtn').hidden=false;
    el('topoSummary').textContent='Taslak · Uyumlu departmanları kaydedin: '+res.stats.nodes+' düğüm / '+res.stats.links+' bağlantı (Merkez: '+res.hub+').';
   }catch{el('topoSummary').textContent='Geçersiz topoloji JSON dosyası.'}
  };
@@ -873,6 +899,29 @@ async function initLive(){
    const d=await r.json();
    el('intMsg').textContent=d.message||(d.ok?'GNS3 doğrulandı.':'GNS3 erişilemiyor.');
   }catch{el('intMsg').textContent='GNS3 sorgulanamadı.'}
+ };
+ if(el('gns3ImportBtn'))el('gns3ImportBtn').onclick=async()=>{
+  el('intMsg').textContent='GNS3 projesi okunuyor...';
+  try{
+   const r=await fetch('/api/topology/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:'gns3',projectId:el('intGns3Proj').value.trim()})});
+   const d=await r.json();
+   if(!r.ok){el('intMsg').textContent=d.error||'GNS3 projesi alınamadı.';return}
+   const g=d.gns3,size=d.stats.nodes+' cihaz / '+d.stats.links+' bağlantı';
+   await reloadGraph();
+   if(d.unchanged){el('intMsg').textContent="GNS3 '"+g.project+"' okundu: "+size+'. NetGraph ile aynı, değişiklik yok.';return}
+   const list=a=>a.slice(0,6).join(', ')+(a.length>6?' ve '+(a.length-6)+' cihaz daha':'');
+   const parts=[g.added.length?'Eklenen: '+list(g.added):'',g.removed.length?'Çıkan: '+list(g.removed):'','Bağlantı: +'+g.linksAdded+' / -'+g.linksRemoved].filter(Boolean);
+   el('runBtn').disabled=true;
+   el('intMsg').textContent="GNS3 '"+g.project+"' taslak olarak alındı: "+size+'. '+parts.join(' · ')+'. Geçerli olması için departmanları kaydedin.';
+  }catch{el('intMsg').textContent='GNS3 projesi alınamadı.'}
+ };
+ if(el('draftDropBtn'))el('draftDropBtn').onclick=async()=>{
+  try{
+   const r=await fetch('/api/topology/discard',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+   const d=await r.json();
+   if(!r.ok){el('intMsg').textContent=d.error||'Taslak kaldırılamadı.';return}
+   await reloadGraph();el('intMsg').textContent='Taslak kaldırıldı, önceki topoloji geçerli.';await poll();
+  }catch{el('intMsg').textContent='Taslak kaldırılamadı.'}
  };
  await poll();
  setInterval(()=>{if(!timer)poll()},6000);
