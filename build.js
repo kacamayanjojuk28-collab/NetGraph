@@ -1,4 +1,4 @@
-// NetGraph | YOB451 | Packet Tracer File Script Module — ES5
+// NetGraph | YBS401 | Packet Tracer File Script Module — ES5
 // Edit this section. Each host uses a distinct physical access port.
 var LAB = {
   router:"2911", sw:"2960-24TT", pc:"PC-PT", server:"Server-PT",

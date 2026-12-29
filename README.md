@@ -1,6 +1,6 @@
 # NetGraph
 
-**NetGraph**, Bilgisayar Ağları ve Güvenliği (YOB451) dersi kapsamında geliştirilmiş; **graf tabanlı ağ dayanıklılık analizi**, **Jenkins otomasyonu**, **gerçek Linux çekirdeği `tc` (HTB) + `iperf3` bant genişliği ölçümü/iyileştirmesi**, **otomatik rollback** ve **ACL güvenlik doğrulama kapısını** tek bir kontrol paneli altında birleştiren ağ otomasyon platformudur.
+**NetGraph**, Bilgisayar Ağları ve Güvenliği (YBS401) dersi kapsamında geliştirilmiş; **graf tabanlı ağ dayanıklılık analizi**, **Jenkins otomasyonu**, **gerçek Linux çekirdeği `tc` (HTB) + `iperf3` bant genişliği ölçümü/iyileştirmesi**, **otomatik rollback** ve **ACL güvenlik doğrulama kapısını** tek bir kontrol paneli altında birleştiren ağ otomasyon platformudur.
 
 ## Temel Özellikler
 
